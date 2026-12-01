@@ -38,6 +38,14 @@ button,input,select{font-family:inherit}
 .filters input{flex:1 1 180px;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:6px 12px;font:600 13px var(--font-body);cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.brandrow .chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:8px 14px}
+.brandrow .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.brandrow .cnt{font-weight:600;color:var(--muted);font-size:12px}
+.brandrow .chip[aria-pressed="true"] .cnt{color:inherit;opacity:.8}
+.grp{grid-column:1/-1;display:flex;align-items:center;gap:8px;font:800 13px var(--font-body);text-transform:uppercase;letter-spacing:.08em;color:var(--fg);margin-top:8px}
+.grp:first-child{margin-top:0}
+.grp .dot{width:10px;height:10px;border-radius:50%}
+.brandhead td{background:var(--fg);color:var(--bg);font:800 13px var(--font-body);text-transform:uppercase;letter-spacing:.1em}
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 .pitem{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;text-align:left;color:var(--fg)}
 .pitem[aria-pressed="true"]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
@@ -105,7 +113,8 @@ tr.inativo td{opacity:.45}
         <div class="filters">
           <input id="busca" type="search" placeholder="Buscar produto ou SKU" aria-label="Buscar produto">
         </div>
-        <div class="filters" id="catChips"></div>
+        <div class="filters brandrow" id="marcaChips" role="group" aria-label="Filtrar por marca"></div>
+        <div class="filters" id="catChips" role="group" aria-label="Filtrar por categoria"></div>
         <div class="plist" id="plist"></div>
         <div class="selbar"><span id="selCount">Nenhum produto selecionado</span><button class="link" id="limpar" type="button">Limpar seleção</button></div>
       </div>
@@ -127,6 +136,7 @@ tr.inativo td{opacity:.45}
   </section>
 
   <section id="viewTabela" role="tabpanel" aria-labelledby="tabTabela" hidden>
+    <div class="filters brandrow" id="marcaChipsT" role="group" aria-label="Filtrar por marca"></div>
     <div class="toolbar">
       <span class="hint" id="editHint"></span>
       <div style="display:flex;gap:8px;align-items:center"><span class="saved" id="savedMsg"></span><button class="btn" id="novo" type="button" hidden>Adicionar produto</button></div>
@@ -176,16 +186,33 @@ $("tabStory").onclick=()=>setTab("story");$("tabTabela").onclick=()=>setTab("tab
 setTab(store.get("tab","story"));
 
 /* ---------- Lista de seleção ---------- */
+const DOT={Marba:"#0B1F4B",Eder:"#C40010",Hans:"#0F6BA8","Outras":"#8A746D"};
+let marcaF=store.get("marcaF","Todas");
+function grupoMarca(p){return marcaDe(p)||"Outras"}
+function marcasPresentes(){const g=[...MARCAS,"Outras"];return g.filter(m=>produtos.some(p=>grupoMarca(p)===m))}
+function brandChips(id){
+  const box=$(id);box.textContent="";
+  ["Todas",...marcasPresentes()].forEach(m=>{const b=document.createElement("button");b.type="button";b.className="chip";b.setAttribute("aria-pressed",m===marcaF);
+    if(DOT[m]){const d=document.createElement("span");d.className="dot";d.style.background=DOT[m];b.appendChild(d)}
+    b.appendChild(document.createTextNode(m==="Todas"?"Todas as marcas":m));
+    const c=document.createElement("span");c.className="cnt";c.textContent=m==="Todas"?produtos.length:produtos.filter(p=>grupoMarca(p)===m).length;b.appendChild(c);
+    b.onclick=()=>{marcaF=m;store.set("marcaF",m);renderChips();renderList();renderTable(true)};box.appendChild(b)});
+}
 function renderChips(){
+  brandChips("marcaChips");brandChips("marcaChipsT");
   const box=$("catChips");box.textContent="";
-  ["Todas",...MARCAS,...CATS].forEach(c=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=c;b.setAttribute("aria-pressed",c===cat);b.onclick=()=>{cat=c;renderChips();renderList()};box.appendChild(b)});
+  ["Todas",...CATS].forEach(c=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=c==="Todas"?"Todas as categorias":c;b.setAttribute("aria-pressed",c===cat);b.onclick=()=>{cat=c;renderChips();renderList()};box.appendChild(b)});
 }
 function renderList(){
   const box=$("plist");box.textContent="";
   const q=busca.toLowerCase();
-  const vis=produtos.filter(p=>p.ativo!==false&&(cat==="Todas"||p.categoria===cat||marcaDe(p)===cat)&&(!q||(p.titulo||"").toLowerCase().includes(q)||(p.nome||"").toLowerCase().includes(q)||String(p.sku).includes(q)));
+  if(!marcasPresentes().includes(marcaF))marcaF="Todas";
+  const vis=produtos.filter(p=>p.ativo!==false&&(marcaF==="Todas"||grupoMarca(p)===marcaF)&&(cat==="Todas"||p.categoria===cat)&&(!q||(p.titulo||"").toLowerCase().includes(q)||(p.nome||"").toLowerCase().includes(q)||String(p.sku).includes(q)));
   if(!vis.length){const d=document.createElement("div");d.className="empty";d.textContent=produtos.length?"Nenhum produto com esse filtro.":"Nenhum produto cadastrado ainda. Adicione na aba Tabela de preços.";box.appendChild(d)}
-  vis.forEach(p=>{
+  let gAtual=null;
+  vis.slice().sort((a,b)=>[...MARCAS,"Outras"].indexOf(grupoMarca(a))-[...MARCAS,"Outras"].indexOf(grupoMarca(b))).forEach(p=>{
+    const g=grupoMarca(p);
+    if(g!==gAtual){gAtual=g;const h=document.createElement("div");h.className="grp";const d=document.createElement("span");d.className="dot";d.style.background=DOT[g];h.append(d,document.createTextNode(g));box.appendChild(h)}
     const b=document.createElement("button");b.type="button";b.className="pitem";
     const i=sel.indexOf(p.id);b.setAttribute("aria-pressed",i>=0);
     const ph=document.createElement("span");ph.className="ph";
@@ -344,15 +371,19 @@ $("fileFoto").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f||!fotoAlvo||!assets)return;
   try{setStatus("Enviando foto…");const r=await assets.upload(f);await salvar(fotoAlvo,{img:r.url});setStatus("Foto atualizada.")}catch(err){setStatus("Não foi possível enviar a foto.",true)}
 };
-function renderTable(){
+function renderTable(force){
   const tb=$("tbody");
-  if(tb.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return; // não atrapalha quem está digitando
+  if(!force&&tb.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return; // não atrapalha quem está digitando
   tb.textContent="";
   if(!produtos.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=13;td.className="empty";td.textContent=db?"Nenhum produto cadastrado ainda.":"Os produtos aparecem aqui quando a página está aberta com login no Claude.";tr.appendChild(td);tb.appendChild(tr);return}
-  CATS.concat(["Sem categoria"]).forEach(cg=>{
-    const list=produtos.filter(p=>(CATS.includes(p.categoria)?p.categoria:"Sem categoria")===cg);if(!list.length)return;
-    const h=document.createElement("tr");h.className="cathead";const hd=document.createElement("td");hd.colSpan=13;hd.textContent=cg;h.appendChild(hd);tb.appendChild(h);
-    list.forEach(p=>tb.appendChild(row(p)));
+  [...MARCAS,"Outras"].filter(m=>marcaF==="Todas"||m===marcaF).forEach(mg=>{
+    const doMarca=produtos.filter(p=>grupoMarca(p)===mg);if(!doMarca.length)return;
+    const bh=document.createElement("tr");bh.className="brandhead";const bd=document.createElement("td");bd.colSpan=13;bd.textContent=mg+" · "+doMarca.length+" produtos";bh.appendChild(bd);tb.appendChild(bh);
+    CATS.concat(["Sem categoria"]).forEach(cg=>{
+      const list=doMarca.filter(p=>(CATS.includes(p.categoria)?p.categoria:"Sem categoria")===cg);if(!list.length)return;
+      const h=document.createElement("tr");h.className="cathead";const hd=document.createElement("td");hd.colSpan=13;hd.textContent=cg;h.appendChild(hd);tb.appendChild(h);
+      list.forEach(p=>tb.appendChild(row(p)));
+    });
   });
 }
 function cell(tr,cls){const td=document.createElement("td");if(cls)td.className=cls;tr.appendChild(td);return td}
@@ -408,7 +439,7 @@ renderChips();renderList();fillFields();draw();
       if(j.config){cfg={...cfg,...j.config};applyCfg()}
       setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
     }catch(e){setStatus("Não foi possível carregar os produtos. Verifique a conexão e recarregue a página.",true)}
-    fillFields();renderList();renderTable();draw();return}
+    fillFields();renderChips();renderList();renderTable();draw();return}
   if(!c||!c.use){setStatus("Abra esta página no Claude para carregar os produtos.",true);renderTable();return}
   const [d,u,a,dl]=await Promise.all([c.use("db"),c.use("user"),c.use("assets"),c.use("downloads")]);
   db=d;assets=a;downloads=dl;
@@ -422,7 +453,7 @@ renderChips();renderList();fillFields();draw();
     clearTimeout(timer);
     produtos=snap.docs.map(s=>({id:s.id,...s.data()}));
     setStatus(produtos.length?produtos.length+" produtos · atualizado agora":"Nenhum produto cadastrado ainda.");
-    renderList();renderTable();draw();
+    renderChips();renderList();renderTable();draw();
   },e=>{clearTimeout(timer);setStatus("Não foi possível carregar os produtos.",true)});
   db.doc("config/jornal").onSnapshot(s=>{if(s.exists){cfg={...cfg,...s.data()};applyCfg();fillFields();draw()}},()=>{});
 })();
