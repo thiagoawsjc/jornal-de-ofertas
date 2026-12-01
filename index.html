@@ -358,8 +358,8 @@ async function draw(){
   const gy=ctx.createLinearGradient(0,-ts/2,0,ts/2);gy.addColorStop(0,"#FFF06A");gy.addColorStop(.55,"#FFD21F");gy.addColorStop(1,"#F5A300");ctx.fillStyle=gy;ctx.fillText(titulo,0,0);ctx.restore();
   if(seloTxt)selo(ctx,918,196,264,224,seloTxt,T);
   let y=380;
-  if(logos.length){const lh=logos.length===1?130:110,gapL=36;const ws=logos.map(l=>l.width*lh/l.height);const tot=ws.reduce((a,b)=>a+b,0)+gapL*(logos.length-1)+28*logos.length;let lx=(W-tot)/2+14;
-    logos.forEach((l,i)=>{logoContorno(ctx,l,lx,y,ws[i],lh);lx+=ws[i]+28+gapL});y+=lh+34}
+  if(logos.length){const lh=logos.length===1?250:(logos.length===2?190:165),gapL=44;const lwMax=(W-80-gapL*(logos.length-1))/logos.length;const ws=logos.map(l=>Math.min(lwMax,l.width*lh/l.height));const hs=logos.map((l,i)=>ws[i]*l.height/l.width);const tot=ws.reduce((a,b)=>a+b,0)+gapL*(logos.length-1);let lx=(W-tot)/2;
+    logos.forEach((l,i)=>{logoContorno(ctx,l,lx,y+(lh-hs[i])/2,ws[i],hs[i]);lx+=ws[i]+gapL});y+=lh+30}
   else y+=6;
   // rodapé
   const val=$("fValidade").value,rod=$("fRodape").value;
