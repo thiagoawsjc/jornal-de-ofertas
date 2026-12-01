@@ -134,9 +134,9 @@ tr.inativo td{opacity:.45}
     <div class="tablebox">
       <table>
         <thead><tr>
-          <th>Foto</th><th>SKU</th><th>Produto</th><th>Categoria</th><th class="n">Tabela</th><th class="n">1 cx</th><th class="n">2+ cx</th><th class="n" colspan="2">Acima de N cx</th><th class="n">Desc. máx</th><th>No story</th><th></th>
+          <th>Foto</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Categoria</th><th class="n">Tabela</th><th class="n">1 cx</th><th class="n">2+ cx</th><th class="n" colspan="2">Acima de N cx</th><th class="n">Desc. máx</th><th>No story</th><th></th>
         </tr></thead>
-        <tbody id="tbody"><tr><td colspan="12" class="empty">Carregando…</td></tr></tbody>
+        <tbody id="tbody"><tr><td colspan="13" class="empty">Carregando…</td></tr></tbody>
       </table>
     </div>
     <input type="file" id="fileFoto" accept="image/*" hidden>
@@ -178,12 +178,12 @@ setTab(store.get("tab","story"));
 /* ---------- Lista de seleção ---------- */
 function renderChips(){
   const box=$("catChips");box.textContent="";
-  ["Todas",...CATS].forEach(c=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=c;b.setAttribute("aria-pressed",c===cat);b.onclick=()=>{cat=c;renderChips();renderList()};box.appendChild(b)});
+  ["Todas",...MARCAS,...CATS].forEach(c=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=c;b.setAttribute("aria-pressed",c===cat);b.onclick=()=>{cat=c;renderChips();renderList()};box.appendChild(b)});
 }
 function renderList(){
   const box=$("plist");box.textContent="";
   const q=busca.toLowerCase();
-  const vis=produtos.filter(p=>p.ativo!==false&&(cat==="Todas"||p.categoria===cat)&&(!q||(p.titulo||"").toLowerCase().includes(q)||(p.nome||"").toLowerCase().includes(q)||String(p.sku).includes(q)));
+  const vis=produtos.filter(p=>p.ativo!==false&&(cat==="Todas"||p.categoria===cat||marcaDe(p)===cat)&&(!q||(p.titulo||"").toLowerCase().includes(q)||(p.nome||"").toLowerCase().includes(q)||String(p.sku).includes(q)));
   if(!vis.length){const d=document.createElement("div");d.className="empty";d.textContent=produtos.length?"Nenhum produto com esse filtro.":"Nenhum produto cadastrado ainda. Adicione na aba Tabela de preços.";box.appendChild(d)}
   vis.forEach(p=>{
     const b=document.createElement("button");b.type="button";b.className="pitem";
@@ -218,7 +218,16 @@ function fillFields(){
 /* ---------- Desenho do story ---------- */
 const imgCache=new Map();
 function loadImg(src){if(!src)return Promise.resolve(null);if(!imgCache.has(src))imgCache.set(src,new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src}));return imgCache.get(src)}
-const C={red:"#A3141C",red2:"#7E0E15",cream:"#FFF6E6",card:"#FFFDF8",ink:"#2A1A17",muted:"#8A746D",tag:"#FFC81E"};
+const THEMES={
+  mix:{bg:"#A3141C",stripe:"#FFF6E6",title:"#FFF6E6",subBg:"#FFC81E",subFg:"#7E0E15",text:"#FFF6E6",rodape:"#FFC81E",card:"#FFFDF8",ink:"#2A1A17",muted:"#8A746D",pillBg:"#FFC81E",pillFg:"#7E0E15",badgeBg:"#A3141C",badgeFg:"#FFF6E6",strike:"#A3141C"},
+  Marba:{bg:"#0B1F4B",stripe:"#D9B65C",title:"#FFFFFF",subBg:"#D9B65C",subFg:"#0B1F4B",text:"#E9EEF8",rodape:"#D9B65C",card:"#FFFFFF",ink:"#0B1F4B",muted:"#6B7591",pillBg:"#D9B65C",pillFg:"#0B1F4B",badgeBg:"#E3451B",badgeFg:"#FFFFFF",strike:"#E3451B"},
+  Eder:{bg:"#B8000C",stripe:"#F3DDB0",title:"#FFFFFF",subBg:"#F3DDB0",subFg:"#8A0008",text:"#FFF1DC",rodape:"#F3DDB0",card:"#FFFBF3",ink:"#3A0A0A",muted:"#8C6E62",pillBg:"#C40010",pillFg:"#FFFFFF",badgeBg:"#8A0008",badgeFg:"#FFFFFF",strike:"#C40010"},
+  Hans:{bg:"#0F3D6B",stripe:"#FFFFFF",title:"#FFFFFF",subBg:"#D3202A",subFg:"#FFFFFF",text:"#E6EDF5",rodape:"#FFFFFF",card:"#FFFFFF",ink:"#111111",muted:"#5E6670",pillBg:"#D3202A",pillFg:"#FFFFFF",badgeBg:"#111111",badgeFg:"#FFFFFF",strike:"#D3202A"}
+};
+const MARCAS=["Marba","Eder","Hans"];
+const LOGOS={Marba:"logos/marba.png",Eder:"logos/eder.png",Hans:"logos/hans.png"};
+function marcaDe(p){if(MARCAS.includes(p.marca))return p.marca;const n=((p.nome||"")+" "+(p.titulo||"")).toUpperCase();if(/EDER/.test(n))return "Eder";if(/HANS|TORRESMO/.test(n))return "Hans";if(/MARBA|MORT|ROYAL|PAULIC|SUPERIORE|JERKED|LINGUICA TIPO|PRESUNTO COZ|PEITO DE PERU/.test(n))return "Marba";return ""}
+let C=THEMES.mix;
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 function fit(ctx,text,font,size,maxW,min){let s=size;do{ctx.font=font.replace("{s}",s);if(ctx.measureText(text).width<=maxW)break;s-=2}while(s>min);return s}
 function wrap(ctx,text,maxW,maxLines){const words=String(text).split(/\s+/);const lines=[];let cur="";for(const w of words){const t=cur?cur+" "+w:w;if(ctx.measureText(t).width<=maxW||!cur)cur=t;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);if(lines.length>maxLines){const keep=lines.slice(0,maxLines);let last=keep[maxLines-1];while(last.length>1&&ctx.measureText(last+"…").width>maxW)last=last.slice(0,-1);keep[maxLines-1]=last+"…";return keep}return lines}
@@ -232,25 +241,37 @@ async function draw(){
   if(seq!==drawSeq)return;
   const cv=$("cv"),ctx=cv.getContext("2d");const W=1080,H=1920;
   ctx.clearRect(0,0,W,H);
+  const marcas=[...new Set(items.map(marcaDe).filter(Boolean))];
+  C=(marcas.length===1&&items.every(p=>marcaDe(p)===marcas[0]))?THEMES[marcas[0]]:THEMES.mix;
+  const logos=(await Promise.all(marcas.map(m=>loadImg(LOGOS[m])))).filter(Boolean);
+  if(seq!==drawSeq)return;
   // fundo
-  ctx.fillStyle=C.red;ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.globalAlpha=.07;ctx.strokeStyle=C.cream;ctx.lineWidth=18;for(let i=-H;i<W+H;i+=64){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i-H*.6,H);ctx.stroke()}ctx.restore();
+  ctx.fillStyle=C.bg;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.globalAlpha=.07;ctx.strokeStyle=C.stripe;ctx.lineWidth=18;for(let i=-H;i<W+H;i+=64){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i-H*.6,H);ctx.stroke()}ctx.restore();
   // cabeçalho
   const titulo=($("fTitulo").value||"OFERTAS").toUpperCase();const sub=($("fSub").value||"").toUpperCase();
-  ctx.fillStyle=C.cream;ctx.textAlign="center";ctx.textBaseline="alphabetic";
-  const ts=fit(ctx,titulo,"{s}px Anton",230,W-120,120);ctx.font=ts+"px Anton";ctx.fillText(titulo,W/2,80+ts*.86);
-  let y=80+ts*.86+28;
-  if(sub){ctx.font="800 50px Archivo";const sw=Math.min(W-120,ctx.measureText(sub).width+80);ctx.save();ctx.translate(W/2,y+40);ctx.rotate(-0.025);ctx.fillStyle=C.tag;rr(ctx,-sw/2,-40,sw,80,10);ctx.fill();ctx.fillStyle=C.red2;ctx.textBaseline="middle";fit(ctx,sub,"800 {s}px Archivo",50,sw-60,26);ctx.fillText(sub,0,3);ctx.restore();y+=80}
-  ctx.textBaseline="alphabetic";ctx.font="600 34px Archivo";ctx.fillStyle=C.cream;ctx.fillText("Quanto mais caixas, menor o preço",W/2,y+66);y+=100;
+  let top=80;
+  if(logos.length){
+    const lh=logos.length===1?170:130,gapL=48;
+    const ws=logos.map(l=>l.width*lh/l.height);const tot=ws.reduce((a,b)=>a+b,0)+gapL*(logos.length-1);
+    let lx=(W-tot)/2;const ly=56;
+    logos.forEach((l,i)=>{const pad=16;ctx.fillStyle="#FFFFFF";rr(ctx,lx-pad,ly-pad,ws[i]+pad*2,lh+pad*2,24);ctx.fill();ctx.drawImage(l,lx,ly,ws[i],lh);lx+=ws[i]+gapL});
+    top=ly+lh+52;
+  }
+  ctx.fillStyle=C.title;ctx.textAlign="center";ctx.textBaseline="alphabetic";
+  const ts=fit(ctx,titulo,"{s}px Anton",logos.length?170:230,W-120,100);ctx.font=ts+"px Anton";ctx.fillText(titulo,W/2,top+ts*.86);
+  let y=top+ts*.86+28;
+  if(sub){ctx.font="800 50px Archivo";const sw=Math.min(W-120,ctx.measureText(sub).width+80);ctx.save();ctx.translate(W/2,y+40);ctx.rotate(-0.025);ctx.fillStyle=C.subBg;rr(ctx,-sw/2,-40,sw,80,10);ctx.fill();ctx.fillStyle=C.subFg;ctx.textBaseline="middle";fit(ctx,sub,"800 {s}px Archivo",50,sw-60,26);ctx.fillText(sub,0,3);ctx.restore();y+=80}
+  ctx.textBaseline="alphabetic";ctx.font="600 34px Archivo";ctx.fillStyle=C.text;ctx.fillText("Quanto mais caixas, menor o preço",W/2,y+66);y+=100;
   // rodapé
   const val=$("fValidade").value,rod=$("fRodape").value;
   const footH=(val?56:0)+(rod?70:0)+40;const areaTop=y,areaBot=H-footH;
   let fy=H-40;
-  if(rod){ctx.font="800 44px Archivo";ctx.fillStyle=C.tag;fit(ctx,rod,"800 {s}px Archivo",44,W-100,24);ctx.fillText(rod,W/2,fy);fy-=64}
-  if(val){ctx.font="600 30px Archivo";ctx.fillStyle=C.cream;fit(ctx,val,"600 {s}px Archivo",30,W-100,18);ctx.fillText(val,W/2,fy)}
+  if(rod){ctx.font="800 44px Archivo";ctx.fillStyle=C.rodape;fit(ctx,rod,"800 {s}px Archivo",44,W-100,24);ctx.fillText(rod,W/2,fy);fy-=64}
+  if(val){ctx.font="600 30px Archivo";ctx.fillStyle=C.text;fit(ctx,val,"600 {s}px Archivo",30,W-100,18);ctx.fillText(val,W/2,fy)}
   // grade
   const n=items.length;
-  if(!n){ctx.fillStyle="rgba(255,246,230,.12)";rr(ctx,60,areaTop,W-120,areaBot-areaTop-20,36);ctx.fill();ctx.fillStyle=C.cream;ctx.font="600 40px Archivo";ctx.fillText("Escolha os produtos na lista",W/2,(areaTop+areaBot)/2);return}
+  if(!n){ctx.fillStyle="rgba(255,246,230,.12)";rr(ctx,60,areaTop,W-120,areaBot-areaTop-20,36);ctx.fill();ctx.fillStyle=C.text;ctx.font="600 40px Archivo";ctx.fillText("Escolha os produtos na lista",W/2,(areaTop+areaBot)/2);return}
   const cols=n<=3?1:2;const rows=Math.ceil(n/cols);const gap=24,pad=48;
   const cw=(W-pad*2-gap*(cols-1))/cols;const ch=(areaBot-areaTop-gap*(rows-1)-12)/rows;
   items.forEach((p,i)=>{
@@ -268,7 +289,7 @@ function card(ctx,p,img,x,y,w,h){
   if(horiz){iw=Math.min(w*.34,h-P*2);ih=h-P*2;ix=x+P;iy=y+P;tx=ix+iw+P;ty=y+P;tw=x+w-P-tx;th=h-P*2}
   else{iw=w-P*2;ih=h*.4;ix=x+P;iy=y+P;tx=x+P;ty=iy+ih+P*.5;tw=w-P*2;th=y+h-P-ty}
   if(img)contain(ctx,img,ix,iy,iw,ih);else{ctx.fillStyle="#F1E7DA";rr(ctx,ix,iy,iw,ih,18);ctx.fill();ctx.fillStyle=C.muted;ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="800 "+Math.round(Math.min(iw,ih)*.12)+"px Archivo";ctx.fillText("SEM FOTO",ix+iw/2,iy+ih/2)}
-  if(d>0){const R=Math.min(iw,ih)*(horiz?.17:.2);const cx=ix+R*.9,cy=iy+R*.9;ctx.fillStyle=C.red;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fill();ctx.fillStyle=C.cream;ctx.textAlign="center";ctx.textBaseline="middle";const s=fit(ctx,"-"+d+"%","{s}px Anton",Math.round(R*.85),R*1.6,12);ctx.font=s+"px Anton";ctx.fillText("-"+d+"%",cx,cy+2)}
+  if(d>0){const R=Math.min(iw,ih)*(horiz?.17:.2);const cx=ix+R*.9,cy=iy+R*.9;ctx.fillStyle=C.badgeBg;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fill();ctx.fillStyle=C.badgeFg;ctx.textAlign="center";ctx.textBaseline="middle";const s=fit(ctx,"-"+d+"%","{s}px Anton",Math.round(R*.85),R*1.6,12);ctx.font=s+"px Anton";ctx.fillText("-"+d+"%",cx,cy+2)}
   // textos: tamanho proporcional à área de texto
   const rowsN=t.length+ (p.tabela?1:0);
   const unit=Math.min(th/(3.4+rowsN*1.4), tw/8.2);
@@ -279,15 +300,15 @@ function card(ctx,p,img,x,y,w,h){
   ctx.fillStyle=C.ink;lines=wrap(ctx,nmTxt,tw,3);
   let cy=ty+nameS;lines.forEach(l=>{ctx.fillText(l,tx,cy);cy+=nameS*1.12});
   cy+=unit*.25;
-  if(p.tabela){const s=Math.max(14,Math.round(unit*.72));ctx.font="600 "+s+"px Archivo";ctx.fillStyle=C.muted;const lbl="Tabela ";ctx.fillText(lbl,tx,cy+s);const lw=ctx.measureText(lbl).width;const pv=brl(p.tabela);ctx.fillText(pv,tx+lw,cy+s);const pw=ctx.measureText(pv).width;ctx.strokeStyle=C.red;ctx.lineWidth=Math.max(2,s*.1);ctx.beginPath();ctx.moveTo(tx+lw-2,cy+s*.68);ctx.lineTo(tx+lw+pw+2,cy+s*.68);ctx.stroke();cy+=s*1.5}
+  if(p.tabela){const s=Math.max(14,Math.round(unit*.72));ctx.font="600 "+s+"px Archivo";ctx.fillStyle=C.muted;const lbl="Tabela ";ctx.fillText(lbl,tx,cy+s);const lw=ctx.measureText(lbl).width;const pv=brl(p.tabela);ctx.fillText(pv,tx+lw,cy+s);const pw=ctx.measureText(pv).width;ctx.strokeStyle=C.strike;ctx.lineWidth=Math.max(2,s*.1);ctx.beginPath();ctx.moveTo(tx+lw-2,cy+s*.68);ctx.lineTo(tx+lw+pw+2,cy+s*.68);ctx.stroke();cy+=s*1.5}
   const room=y+h-P-cy;const rh=Math.max(28,Math.min(unit*1.6,room/Math.max(1,t.length)-6));
   cy=Math.max(cy,y+h-P-t.length*(rh+6)+6);
   t.forEach((tr,k)=>{
     const last=k===t.length-1;const top=cy;const bh=rh;
-    if(last){ctx.fillStyle=C.tag;rr(ctx,tx-8,top,tw+8,bh,12);ctx.fill()}
+    if(last){ctx.fillStyle=C.pillBg;rr(ctx,tx-8,top,tw+8,bh,12);ctx.fill()}
     const ls=Math.max(13,Math.round(bh*.34));const ps=Math.max(16,Math.round(bh*(last?.78:.62)));
-    ctx.textBaseline="middle";ctx.fillStyle=last?C.red2:C.muted;ctx.font="800 "+ls+"px Archivo";ctx.textAlign="left";ctx.fillText(tr.lab,tx+(last?6:0),top+bh/2);
-    const pr=brl(tr.v);ctx.textAlign="right";ctx.fillStyle=last?C.red2:C.ink;
+    ctx.textBaseline="middle";ctx.fillStyle=last?C.pillFg:C.muted;ctx.font="800 "+ls+"px Archivo";ctx.textAlign="left";ctx.fillText(tr.lab,tx+(last?6:0),top+bh/2);
+    const pr=brl(tr.v);ctx.textAlign="right";ctx.fillStyle=last?C.pillFg:C.ink;
     const lw=ctx.measureText(tr.lab).width;const s=fit(ctx,pr,"{s}px Anton",ps,tw-lw-24,12);ctx.font=s+"px Anton";ctx.fillText(pr,tx+tw-8,top+bh/2+2);
     cy+=bh+6;
   });
@@ -327,10 +348,10 @@ function renderTable(){
   const tb=$("tbody");
   if(tb.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return; // não atrapalha quem está digitando
   tb.textContent="";
-  if(!produtos.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=12;td.className="empty";td.textContent=db?"Nenhum produto cadastrado ainda.":"Os produtos aparecem aqui quando a página está aberta com login no Claude.";tr.appendChild(td);tb.appendChild(tr);return}
+  if(!produtos.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=13;td.className="empty";td.textContent=db?"Nenhum produto cadastrado ainda.":"Os produtos aparecem aqui quando a página está aberta com login no Claude.";tr.appendChild(td);tb.appendChild(tr);return}
   CATS.concat(["Sem categoria"]).forEach(cg=>{
     const list=produtos.filter(p=>(CATS.includes(p.categoria)?p.categoria:"Sem categoria")===cg);if(!list.length)return;
-    const h=document.createElement("tr");h.className="cathead";const hd=document.createElement("td");hd.colSpan=12;hd.textContent=cg;h.appendChild(hd);tb.appendChild(h);
+    const h=document.createElement("tr");h.className="cathead";const hd=document.createElement("td");hd.colSpan=13;hd.textContent=cg;h.appendChild(hd);tb.appendChild(h);
     list.forEach(p=>tb.appendChild(row(p)));
   });
 }
@@ -352,6 +373,7 @@ function row(p){
   cell(tr).textContent=p.sku;
   const nm=cell(tr);nm.style.minWidth="220px";nm.appendChild(inp(p,"titulo","txt","Nome"));
   if(p.nome&&p.nome!==p.titulo){const s=document.createElement("div");s.className="hint";s.style.paddingLeft="8px";s.textContent=p.nome;nm.appendChild(s)}
+  const mc=cell(tr,"cat");const ms=document.createElement("select");ms.id="marca-"+p.id;ms.disabled=!canEdit;ms.setAttribute("aria-label","Marca");["",...MARCAS].forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=m||"Outra";if(m===marcaDe(p))o.selected=true;ms.appendChild(o)});ms.onchange=()=>salvar(p,{marca:ms.value});mc.appendChild(ms);
   const cc=cell(tr,"cat");const cs=document.createElement("select");cs.id="cat-"+p.id;cs.disabled=!canEdit;cs.setAttribute("aria-label","Categoria");CATS.forEach(c=>{const o=document.createElement("option");o.textContent=c;if(c===p.categoria)o.selected=true;cs.appendChild(o)});cs.onchange=()=>salvar(p,{categoria:cs.value});cc.appendChild(cs);
   cell(tr,"n").appendChild(inp(p,"tabela","num","Tabela"));
   cell(tr,"n").appendChild(inp(p,"cx1","num","1 caixa"));
