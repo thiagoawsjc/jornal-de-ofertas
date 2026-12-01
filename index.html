@@ -285,7 +285,7 @@ const JT={
   mix:{bg1:"#FF2A36",bg2:"#C8000D",price:"#E30613",name:"#0A2E8C",foot:"#0A2E8C",pill:"#FFE500",pillFg:"#0A2E8C",ray:"#FFE500"},
   Eder:{bg1:"#FF2A36",bg2:"#C8000D",price:"#D4000F",name:"#6E0008",foot:"#6E0008",pill:"#FFE500",pillFg:"#6E0008",ray:"#FFE500"},
   Marba:{bg1:"#2F6BFF",bg2:"#0B2E9E",price:"#FF4A12",name:"#0B1F4B",foot:"#E30613",pill:"#FFE500",pillFg:"#0B1F4B",ray:"#FFE500"},
-  Hans:{bg1:"#2490F0",bg2:"#0A4296",price:"#E30613",name:"#0A3F8A",foot:"#111111",pill:"#FFE500",pillFg:"#0A3F8A",ray:"#FFFFFF"}
+  Hans:{bg1:"#2F6BFF",bg2:"#0B2E9E",price:"#FF4A12",name:"#0B1F4B",foot:"#E30613",pill:"#FFE500",pillFg:"#0B1F4B",ray:"#FFE500"}
 };
 const contornoCache=new Map();
 function logoContorno(ctx,img,x,y,w,h){
@@ -358,7 +358,7 @@ async function draw(){
   try{await Promise.all([document.fonts.load("900 100px Archivo"),document.fonts.load("800 40px Archivo"),document.fonts.load("600 30px Archivo")])}catch(e){}
   const marcas=[...new Set(items.map(marcaDe).filter(Boolean))];
   const um=marcas.length===1&&items.every(p=>marcaDe(p)===marcas[0]);
-  const T=um?JT[marcas[0]]:JT.mix;
+  const T=um?JT[marcas[0]]:(marcas.every(m=>m==="Marba"||m==="Hans")?JT.Marba:JT.mix);
   const logos=(await Promise.all(marcas.map(m=>loadImg(LOGOS[m])))).filter(Boolean);
   if(seq!==drawSeq)return;
   const cv=$("cv"),ctx=cv.getContext("2d");const W=1080,H=1920;
