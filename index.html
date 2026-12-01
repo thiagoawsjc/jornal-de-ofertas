@@ -55,8 +55,8 @@ button,input,select{font-family:inherit}
 .pitem .nm{font-weight:600;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
 .pitem .pr{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .pitem .num{position:absolute;top:2px;left:2px;background:var(--brand);color:var(--brand-fg);font:800 11px var(--font-body);border-radius:999px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}
-.selbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 0;font-size:13px;color:var(--muted)}
-.link{background:none;border:0;color:var(--brand);font:600 13px var(--font-body);cursor:pointer;padding:4px}
+.selbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;padding:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--muted)}
+.link{background:var(--brand);border:0;color:var(--brand-fg);font:700 13px var(--font-body);cursor:pointer;padding:7px 12px;border-radius:8px}
 .preview{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;flex-direction:column;gap:12px}
 .canvasbox{background:#000;border-radius:14px;overflow:hidden;aspect-ratio:9/16;max-width:100%}
 .canvasbox canvas{width:100%;height:100%;display:block}
@@ -90,9 +90,28 @@ tr.inativo td{opacity:.45}
 .rowact button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:12px;padding:4px 6px;border-radius:6px}
 .rowact button:hover{color:var(--brand)}
 .confirm{display:flex;gap:6px;align-items:center;font-size:12px}
+.lock{position:fixed;inset:0;z-index:50;background:var(--brand);display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-left,0px))}
+.lockbox{background:var(--surface);color:var(--fg);border-radius:18px;padding:28px 24px;width:100%;max-width:360px;display:grid;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.lockbox h1{font-family:var(--font-display);font-weight:400;color:var(--brand);font-size:34px;margin:0;text-transform:uppercase}
+.lockbox p{margin:0;color:var(--muted)}
+.lockbox input[type=password]{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);font-size:16px}
+.lembrar{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.lockerr{color:var(--brand);font-weight:600;min-height:1.2em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
+<div class="lock" id="lock" hidden>
+  <form class="lockbox" id="lockForm">
+    <h1>Jornal de Ofertas</h1>
+    <p>Área restrita. Digite a senha de acesso.</p>
+    <label for="senha" class="sr">Senha</label>
+    <input id="senha" type="password" autocomplete="current-password" placeholder="Senha" required>
+    <label class="lembrar" for="lembrar"><input id="lembrar" type="checkbox" checked> Lembrar neste aparelho</label>
+    <button class="primary" type="submit" id="entrar">Entrar</button>
+    <p class="lockerr" id="lockErr" role="alert"></p>
+  </form>
+</div>
 <div class="wrap">
   <header class="top">
     <div class="brand">
@@ -110,13 +129,13 @@ tr.inativo td{opacity:.45}
     <div class="story">
       <div class="panel">
         <h2>1. Escolha até 8 produtos</h2>
+        <div class="selbar top"><span id="selCount">Nenhum produto selecionado</span><button class="link" id="limpar" type="button">Limpar seleção</button></div>
         <div class="filters">
           <input id="busca" type="search" placeholder="Buscar produto ou SKU" aria-label="Buscar produto">
         </div>
         <div class="filters brandrow" id="marcaChips" role="group" aria-label="Filtrar por marca"></div>
         <div class="filters" id="catChips" role="group" aria-label="Filtrar por categoria"></div>
         <div class="plist" id="plist"></div>
-        <div class="selbar"><span id="selCount">Nenhum produto selecionado</span><button class="link" id="limpar" type="button">Limpar seleção</button></div>
       </div>
       <div class="preview">
         <div class="panel">
@@ -521,7 +540,24 @@ $("novo").onclick=async()=>{
 };
 
 function setStatus(m,err){const s=$("status");s.textContent=m||"";s.className="status"+(err?" err":"")}
-function applyCfg(){const m=cfg.subtitulo?cfg.subtitulo.replace(/^DE\s+/i,""):"";$("pgSub").textContent="Preços escalonados por caixa"+(m?" · "+m.charAt(0)+m.slice(1).toLowerCase():"")+". Monte o story para o WhatsApp ou consulte a tabela."}
+function applyCfg(){}
+
+/* ---------- Senha (site aberto) ---------- */
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64e=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+async function chaveDaSenha(senha,enc){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(senha),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64d(enc.salt),iterations:enc.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["decrypt"])}
+async function abrir(key,enc){const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(enc.iv)},key,b64d(enc.data));return JSON.parse(new TextDecoder().decode(pt))}
+async function desbloquear(enc){
+  const salva=store.get("chave",null);
+  if(salva&&salva.salt===enc.salt){try{const k=await crypto.subtle.importKey("raw",b64d(salva.k),"AES-GCM",false,["decrypt"]);return await abrir(k,enc)}catch(e){store.set("chave",null)}}
+  $("lock").hidden=false;setTimeout(()=>$("senha").focus(),50);
+  return new Promise(res=>{$("lockForm").onsubmit=async ev=>{ev.preventDefault();$("lockErr").textContent="";$("entrar").disabled=true;$("entrar").textContent="Verificando…";
+    try{const k=await chaveDaSenha($("senha").value,enc);const j=await abrir(k,enc);
+      if($("lembrar").checked)store.set("chave",{salt:enc.salt,k:b64e(await crypto.subtle.exportKey("raw",k))});
+      $("lock").hidden=true;$("senha").value="";res(j)}
+    catch(e){$("lockErr").textContent="Senha incorreta. Tente de novo."}
+    finally{$("entrar").disabled=false;$("entrar").textContent="Entrar"}}});
+}
 
 /* ---------- Dados ---------- */
 renderChips();renderList();fillFields();draw();
@@ -530,7 +566,10 @@ renderChips();renderList();fillFields();draw();
   if(STATIC){
     $("editHint").textContent="Somente consulta. Os preços são atualizados pela gerência.";
     $("baixar").textContent="Baixar / enviar story";
-    try{const r=await fetch("dados/produtos.json",{cache:"no-cache"});const j=await r.json();
+    let j;
+    try{const r=await fetch("dados/produtos.enc.json",{cache:"no-cache"});const enc=await r.json();j=await desbloquear(enc)}
+    catch(e){setStatus("Não foi possível carregar os produtos. Verifique a conexão e recarregue a página.",true);return}
+    try{
       produtos=(j.produtos||[]).map(p=>({id:String(p.sku||p.id),...p})).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
       if(j.config){cfg={...cfg,...j.config};applyCfg()}
       setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));

@@ -12,14 +12,14 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 ## Estrutura
 
 - `index.html`: o site inteiro (HTML, CSS e JavaScript).
-- `dados/produtos.json`: produtos, preços e textos do mês. É o único arquivo que muda todo mês.
+- `dados/produtos.enc.json`: produtos, preços e textos do mês, criptografados (AES-256-GCM, chave derivada da senha de acesso com PBKDF2). Sem a senha o arquivo não pode ser lido.
 - `img/<SKU>.webp`: fotos dos produtos (640 px). Os originais em alta ficam na pasta `imagens-produtos` do projeto.
-- `dados/AAAA-MM-mes.json`: cópia histórica de cada mês.
+- O site pede a senha na primeira visita; "Lembrar neste aparelho" guarda só a chave derivada, não a senha.
 
 ## Atualização mensal
 
 1. Enviar a planilha `ESCALONADAS <MÊS>.xlsx` (colunas SKU, NOME ITEM, Tabela, 01 CAIXA, 2 CAIXAS ACIMA, VARIEDADE).
-2. Os produtos são casados com as fotos pelo SKU e gravados em `dados/produtos.json`.
+2. Os produtos são casados com as fotos pelo SKU e gravados (criptografados) em `dados/produtos.enc.json`.
 3. O GitHub Pages publica a mudança em 1 a 2 minutos.
 
-Atenção: o repositório é público, então preços e fotos ficam visíveis para quem tiver o endereço.
+Atenção: o repositório é público. Os preços ficam protegidos pela senha, mas o código e as fotos dos produtos continuam visíveis para qualquer pessoa.
