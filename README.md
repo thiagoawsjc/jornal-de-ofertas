@@ -14,7 +14,7 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 - `index.html`: o site inteiro (HTML, CSS e JavaScript).
 - `dados/produtos.enc.json`: produtos, preços e textos do mês, criptografados (AES-256-GCM, chave derivada da senha de acesso com PBKDF2). Sem a senha o arquivo não pode ser lido.
 - `img/<SKU>.webp`: fotos dos produtos (640 px). Os originais em alta ficam na pasta `imagens-produtos` do projeto.
-- O site pede a senha na primeira visita; "Lembrar neste aparelho" guarda só a chave derivada, não a senha.
+- O site pede a senha a cada acesso; nada fica salvo no aparelho (fechou ou recarregou a página, pede de novo).
 
 ## Atualização mensal
 
