@@ -264,11 +264,20 @@ function contain(ctx,img,x,y,w,h){const s=Math.min(w/img.width,h/img.height);con
 
 let drawSeq=0;
 const JT={
-  mix:{bg1:"#E01622",bg2:"#8E0A10",price:"#D7141E",name:"#0B2A6B",foot:"#0B2A6B",pill:"#FFD21F",pillFg:"#0B2A6B",ray:"#FFD21F"},
-  Eder:{bg1:"#E01622",bg2:"#8E0A10",price:"#C40010",name:"#5A0A0A",foot:"#5A0A0A",pill:"#F3D9A4",pillFg:"#5A0A0A",ray:"#F3D9A4"},
-  Marba:{bg1:"#1A3A80",bg2:"#071533",price:"#E3451B",name:"#0B1F4B",foot:"#C8101A",pill:"#FFD21F",pillFg:"#0B1F4B",ray:"#D9B65C"},
-  Hans:{bg1:"#1C5C9A",bg2:"#0A2A4D",price:"#D3202A",name:"#0F3D6B",foot:"#111111",pill:"#FFD21F",pillFg:"#0F3D6B",ray:"#FFFFFF"}
+  mix:{bg1:"#FF2A36",bg2:"#C8000D",price:"#E30613",name:"#0A2E8C",foot:"#0A2E8C",pill:"#FFE500",pillFg:"#0A2E8C",ray:"#FFE500"},
+  Eder:{bg1:"#FF2A36",bg2:"#C8000D",price:"#D4000F",name:"#6E0008",foot:"#6E0008",pill:"#FFE500",pillFg:"#6E0008",ray:"#FFE500"},
+  Marba:{bg1:"#2F6BFF",bg2:"#0B2E9E",price:"#FF4A12",name:"#0B1F4B",foot:"#E30613",pill:"#FFE500",pillFg:"#0B1F4B",ray:"#FFE500"},
+  Hans:{bg1:"#2490F0",bg2:"#0A4296",price:"#E30613",name:"#0A3F8A",foot:"#111111",pill:"#FFE500",pillFg:"#0A3F8A",ray:"#FFFFFF"}
 };
+const contornoCache=new Map();
+function logoContorno(ctx,img,x,y,w,h){
+  // logo sem fundo, com contorno branco fino para não sumir no fundo colorido
+  const k=img.src+"|"+Math.round(w)+"x"+Math.round(h);let c=contornoCache.get(k);
+  if(!c){const t=5,cv=document.createElement("canvas");cv.width=Math.ceil(w+t*2);cv.height=Math.ceil(h+t*2);const g=cv.getContext("2d");
+    for(let a=0;a<16;a++){const dx=Math.cos(a/16*Math.PI*2)*t,dy=Math.sin(a/16*Math.PI*2)*t;g.drawImage(img,t+dx,t+dy,w,h)}
+    g.globalCompositeOperation="source-in";g.fillStyle="#FFFFFF";g.fillRect(0,0,cv.width,cv.height);g.globalCompositeOperation="source-over";g.drawImage(img,t,t,w,h);c={cv,t};contornoCache.set(k,c)}
+  ctx.save();ctx.shadowColor="rgba(0,0,0,.3)";ctx.shadowBlur=10;ctx.shadowOffsetY=4;ctx.drawImage(c.cv,x-c.t,y-c.t);ctx.restore();
+}
 function plural(n,s,p){return n+" "+(n===1?s:p)}
 function bestTier(p){
   if(p.extraPreco!=null)return {v:p.extraPreco,lab:"ACIMA DE "+plural(p.extraQtd||2,"CAIXA","CAIXAS")};
@@ -337,7 +346,7 @@ async function draw(){
   const cv=$("cv"),ctx=cv.getContext("2d");const W=1080,H=1920;
   ctx.clearRect(0,0,W,H);
   const g=ctx.createRadialGradient(W/2,H*.35,80,W/2,H*.5,H*.75);g.addColorStop(0,T.bg1);g.addColorStop(1,T.bg2);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.globalAlpha=.08;ctx.fillStyle="#FFFFFF";for(let i=0;i<24;i++){ctx.beginPath();ctx.moveTo(W*.5,320);const a=i/24*Math.PI*2,b=a+Math.PI/48;ctx.lineTo(W*.5+Math.cos(a)*2200,320+Math.sin(a)*2200);ctx.lineTo(W*.5+Math.cos(b)*2200,320+Math.sin(b)*2200);ctx.fill()}ctx.restore();
+  ctx.save();ctx.globalAlpha=.13;ctx.fillStyle="#FFFFFF";for(let i=0;i<24;i++){ctx.beginPath();ctx.moveTo(W*.5,320);const a=i/24*Math.PI*2,b=a+Math.PI/48;ctx.lineTo(W*.5+Math.cos(a)*2200,320+Math.sin(a)*2200);ctx.lineTo(W*.5+Math.cos(b)*2200,320+Math.sin(b)*2200);ctx.fill()}ctx.restore();
   // cabeçalho
   megafone(ctx,118,200,0.92,T);
   const sub=($("fSub").value||"").toUpperCase();const titulo=($("fTitulo").value||"OFERTAS").toUpperCase();const seloTxt=$("fSelo").value||"";
@@ -349,8 +358,8 @@ async function draw(){
   const gy=ctx.createLinearGradient(0,-ts/2,0,ts/2);gy.addColorStop(0,"#FFF06A");gy.addColorStop(.55,"#FFD21F");gy.addColorStop(1,"#F5A300");ctx.fillStyle=gy;ctx.fillText(titulo,0,0);ctx.restore();
   if(seloTxt)selo(ctx,918,196,264,224,seloTxt,T);
   let y=380;
-  if(logos.length){const lh=74,gapL=22;const ws=logos.map(l=>l.width*lh/l.height);const tot=ws.reduce((a,b)=>a+b,0)+gapL*(logos.length-1)+28*logos.length;let lx=(W-tot)/2+14;
-    logos.forEach((l,i)=>{ctx.fillStyle="#FFFFFF";rr(ctx,lx-14,y-10,ws[i]+28,lh+20,18);ctx.fill();ctx.drawImage(l,lx,y,ws[i],lh);lx+=ws[i]+28+gapL});y+=lh+34}
+  if(logos.length){const lh=logos.length===1?130:110,gapL=36;const ws=logos.map(l=>l.width*lh/l.height);const tot=ws.reduce((a,b)=>a+b,0)+gapL*(logos.length-1)+28*logos.length;let lx=(W-tot)/2+14;
+    logos.forEach((l,i)=>{logoContorno(ctx,l,lx,y,ws[i],lh);lx+=ws[i]+28+gapL});y+=lh+34}
   else y+=6;
   // rodapé
   const val=$("fValidade").value,rod=$("fRodape").value;
