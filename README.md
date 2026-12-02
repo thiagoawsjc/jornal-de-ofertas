@@ -7,7 +7,12 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 ## Como usar
 
 - **Montar story:** escolha até 8 produtos, ajuste título, faixa, validade e o seu contato, e toque em "Baixar / enviar story". No celular abre direto a lista de compartilhamento (escolha o WhatsApp). No computador, baixa o PNG.
-- **Tabela de preços:** consulta de todos os produtos com preço de tabela, preço por degrau de caixas e desconto.
+- **Tabela de preços:** consulta de todos os produtos com preço de tabela, preço por degrau de caixas e desconto, nos prazos de 7, 14, 21 e 28 dias (escolha um prazo ou veja todos).
+- **Prazo na arte:** caixinhas 7/14/21/28 dias no story. Nenhuma marcada = preço da planilha, sem falar de prazo. O menor prazo marcado vai no preço grande; os outros saem numa linha menor.
+
+## Prazos
+
+Os preços da planilha (tabela e escalonados) são para 28 dias. 7 dias = preço de 28 dias ÷ 1,015; 14 dias = 7 dias + 0,5%; 21 dias = 7 dias + 1%; 28 dias = 7 dias + 1,5% (o preço da planilha). Arredondado em centavos. A conta é feita no site, os dados continuam com o preço de 28 dias.
 
 ## Estrutura
 
