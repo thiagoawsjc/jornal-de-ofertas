@@ -19,7 +19,7 @@ Os preços da planilha (tabela e escalonados) são para 28 dias. 7 dias = preço
 - `index.html`: o site inteiro (HTML, CSS e JavaScript).
 - `dados/produtos.enc.json`: produtos, preços e textos do mês, criptografados (AES-256-GCM, chave derivada da senha de acesso com PBKDF2). Sem a senha o arquivo não pode ser lido.
 - `img/<SKU>.webp`: fotos dos produtos (640 px). Os originais em alta ficam na pasta `imagens-produtos` do projeto.
-- O site pede a senha a cada acesso; nada fica salvo no aparelho (fechou ou recarregou a página, pede de novo).
+- Na tela de senha há a opção "Memorizar senha neste aparelho" (guarda só a chave derivada no navegador). Sem marcar, pede a senha a cada acesso. O link "Esquecer a senha neste aparelho" apaga. Ao recriptografar os dados, manter o mesmo salt para não pedir a senha de novo a quem memorizou.
 
 ## Atualização mensal
 
