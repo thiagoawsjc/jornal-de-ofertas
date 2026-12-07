@@ -617,7 +617,8 @@ function gradeVertical(ctx,items,imgs,T,x0,top,wTot,hTot,borda,colsForce){
 }
 function renderArte(ctx,est,A,tx,lay,rec){
   CUR={lay:lay||{},rec};if(rec)hits=[];
-  const {items,imgs,T,logos}=A;const W=1080,H=1920;const n=items.length;
+  const {items,imgs,T}=A;const logos=[]; // sem logotipos das marcas na arte (pedido do Thiago): sobra espaço para os produtos
+  const W=1080,H=1920;const n=items.length;
   ctx.clearRect(0,0,W,H);ctx.textAlign="left";ctx.textBaseline="alphabetic";
   const clara=est==="clara";
   const barH=118,barY=H-barH-30;
