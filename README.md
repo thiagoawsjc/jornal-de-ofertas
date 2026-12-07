@@ -8,6 +8,7 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 
 - **Montar story:** escolha até 8 produtos, ajuste título, faixa, validade e o seu contato, e toque em "Baixar / enviar story". No celular abre direto a lista de compartilhamento (escolha o WhatsApp). No computador, baixa o PNG.
 - **Tabela de preços:** consulta de todos os produtos com preço de tabela, preço por degrau de caixas e desconto, nos prazos de 7, 14, 21 e 28 dias (escolha um prazo ou veja todos).
+- **Sem logotipos na arte:** os logos das marcas não aparecem no story, para sobrar espaço para os produtos (a cor do tema continua seguindo a marca).
 - **Preços na arte:** cada degrau de caixas (1 cx, 2 cx ou +, acima de N cx) aparece numa linha, um embaixo do outro, todos do mesmo tamanho. O mais em conta fica em amarelo com borda e preço em vermelho. Quando a planilha não traz o preço de 1 caixa, a linha "1 CX" usa o preço de tabela (o preço de tabela é o de 1 caixa).
 - **Prazo na arte:** caixinhas 7/14/21/28 dias no story. Nenhuma marcada = preço da planilha, sem falar de prazo. Marcadas: os preços saem no menor prazo marcado (com "PAGAMENTO EM N DIAS" acima); os outros prazos do preço mais em conta saem numa linha menor.
 
