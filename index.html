@@ -422,7 +422,7 @@ function precoBox(ctx,x,y,w,h,v,unidade,T){
 // Preços por quantidade de caixas, um embaixo do outro, todos do mesmo tamanho. O mais em conta ganha cor de destaque.
 function faixasArte(p){
   const t=[];
-  if(p.cx1!=null)t.push({q:"1 CX",v:p.cx1});
+  if(p.cx1!=null)t.push({q:"1 CX",v:p.cx1});else if(p.tabela!=null)t.push({q:"1 CX",v:p.tabela}); // sem preço de 1 caixa = preço de tabela
   if(p.cx2!=null)t.push({q:"2 CX OU +",v:p.cx2});
   if(p.extraPreco!=null)t.push({q:"ACIMA DE "+(p.extraQtd||"?")+" CX",v:p.extraPreco});
   if(t.length){const m=Math.min(...t.map(a=>a.v));for(let i=t.length-1;i>=0;i--)if(t[i].v===m){t[i].best=true;break}}
@@ -565,7 +565,7 @@ function fundoCartao(ctx,x,y,w,h,r,borda){
 function cardVertical(ctx,p,img,x,y,w,h,T,borda){
   fundoCartao(ctx,x,y,w,h,24,borda);
   const P=Math.max(12,w*.05);const u=Math.min(w/8.2,h/11.5);
-  const fx=faixasArte(p);const bt=fx.length?bestTier(p):null;const pz=linhaPrazo(p);
+  const fx=faixasArte(p);const bt=fx.length?(bestTier(p)||{v:fx[0].v}):null;const pz=linhaPrazo(p);
   const pbH=bt?fx.length*u*1.3+(fx.length-1)*Math.min(14,u*.2):0,pillH=bt&&pz?u*.7:0;const ext=p._extras||[];const extH=bt&&ext.length?u*.75:0;
   const nm=(p.titulo||p.nome||"").toUpperCase();
   ctx.textAlign="center";ctx.textBaseline="alphabetic";
@@ -590,13 +590,13 @@ function cardLinha(ctx,p,img,x,y,w,h,T){
   const P=Math.max(10,h*.08);const iw=h-P*2;
   if(img)contain(ctx,img,x+P,y+P,iw,iw);else semFoto(ctx,x+P,y+P,iw,iw);
   selinhoDesc(ctx,p,x+P+iw*.16,y+P+iw*.16,iw*.17,T);
-  const fx=faixasArte(p);const bt=fx.length?bestTier(p):null;const pw=Math.min(w*.42,420),ph=h-P*2;
+  const fx=faixasArte(p);const bt=fx.length?(bestTier(p)||{v:fx[0].v}):null;const pw=Math.min(w*.38,380),ph=h-P*2;
   const tx=x+P+iw+P,tw=(bt?x+w-P-pw-P:x+w-P)-tx;
   const nm=(p.titulo||p.nome||"").toUpperCase();const outros=[...(p._extras||[])];
   const u=h/5.2;
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
-  let ns=Math.round(u*1.05),lines;for(;;){ctx.font="900 "+ns+"px Archivo";lines=wrap(ctx,nm,tw,99);if(lines.length<=2||ns<=u*.6)break;ns-=2}
-  lines=wrap(ctx,nm,tw,2);
+  let ns=Math.round(u*1.05),lines;for(;;){ctx.font="900 "+ns+"px Archivo";lines=wrap(ctx,nm,tw,99);if((lines.length<=3&&lines.every(l=>ctx.measureText(l).width<=tw))||ns<=u*.45)break;ns-=2}
+  lines=wrap(ctx,nm,tw,3);
   const labS=Math.round(u*.62),outS=Math.round(u*.5);
   const blocoH=lines.length*ns*1.04+(bt&&bt.pz?labS*1.5:0)+(outros.length?outS*1.4:0);
   let cy=y+(h-blocoH)/2+ns*.85;
@@ -748,7 +748,7 @@ function card(ctx,p,img,x,y,w,h,T){
   if(img)contain(ctx,img,ix,iy,iw,ih);else{ctx.fillStyle="#F1ECE6";rr(ctx,ix,iy,iw,ih,16);ctx.fill();ctx.fillStyle="#9A8F88";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="800 "+Math.round(Math.min(iw,ih)*.1)+"px Archivo";ctx.fillText("SEM FOTO",ix+iw/2,iy+ih/2)}
   const d=desc(p);
   if(d>0){const R=Math.min(iw,ih)*.15;const cx=ix+R*.85,cy=iy+R*.85;ctx.fillStyle="#FFD21F";ctx.beginPath();for(let k=0;k<24;k++){const a=k/24*Math.PI*2,rad=k%2?R*.86:R;ctx.lineTo(cx+Math.cos(a)*rad,cy+Math.sin(a)*rad)}ctx.closePath();ctx.fill();ctx.fillStyle=T.price;ctx.textAlign="center";ctx.textBaseline="middle";const s=fit(ctx,"-"+d+"%","900 {s}px Archivo",Math.round(R*.62),R*1.55,10);ctx.font="900 "+s+"px Archivo";ctx.fillText("-"+d+"%",cx,cy+2)}
-  const fx=faixasArte(p);const bt=fx.length?bestTier(p):null;const outros=[...(p._extras||[])];const info=[p.infoCaixa,p.validadeProd].filter(Boolean);
+  const fx=faixasArte(p);const bt=fx.length?(bestTier(p)||{v:fx[0].v}):null;const outros=[...(p._extras||[])];const info=[p.infoCaixa,p.validadeProd].filter(Boolean);
   // escala vertical
   const u=Math.min(th/(wide?8.2:9.6),tw/7.2);
   ctx.textAlign=wide?"left":"left";ctx.textBaseline="alphabetic";
