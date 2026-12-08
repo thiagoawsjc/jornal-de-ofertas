@@ -140,6 +140,7 @@ tr.inativo td{opacity:.45}
 .pz.st2 span.cst,.pz span.cst{color:var(--brand);font-weight:700}
 .pz.st2 .rot{color:var(--muted)!important;font-size:11px!important;font-weight:700!important;align-self:center}
 .stpct{font-weight:700;font-variant-numeric:tabular-nums}
+.unbox{display:flex;align-items:center;gap:6px}.unbox input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:var(--brand)}.unbox input.num{width:52px;padding:4px 6px}
 .stchk{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
 .cathead td{background:var(--bg);font:800 12px var(--font-body);text-transform:uppercase;letter-spacing:.08em;color:var(--brand)}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
@@ -258,7 +259,6 @@ tr.inativo td{opacity:.45}
     <div class="filters brandrow" id="marcaChipsT" role="group" aria-label="Filtrar por marca"></div>
     <div class="filters prazorow" id="prazoChips" role="group" aria-label="Prazo de pagamento"></div>
     <div class="filters prazorow" id="stChips" role="group" aria-label="Preço com ou sem ST"></div>
-    <div class="filters prazorow" id="unChips" role="group" aria-label="Preço por unidade ou por kg"></div>
     <div class="toolbar">
       <span class="hint" id="editHint"></span>
       <div style="display:flex;gap:8px;align-items:center"><span class="saved" id="savedMsg"></span><button class="btn" id="novo" type="button" hidden>Adicionar produto</button></div>
@@ -266,9 +266,9 @@ tr.inativo td{opacity:.45}
     <div class="tablebox">
       <table>
         <thead><tr>
-          <th>Foto</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Categoria</th><th class="n">ST</th><th class="n">Tabela</th><th class="n">1 cx</th><th class="n">2+ cx</th><th class="n" colspan="2">Acima de N cx</th><th class="n">Desc. máx</th><th>Unidade</th><th>Info da caixa</th><th>Validade</th><th>Oportunidade (lotes)</th><th>No story</th><th></th>
+          <th>Foto</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Categoria</th><th class="n">ST</th><th title="Preço por unidade: marque e informe o peso da unidade em gramas">Un. (g)</th><th class="n">Tabela</th><th class="n">1 cx</th><th class="n">2+ cx</th><th class="n" colspan="2">Acima de N cx</th><th class="n">Desc. máx</th><th>Unidade</th><th>Info da caixa</th><th>Validade</th><th>Oportunidade (lotes)</th><th>No story</th><th></th>
         </tr></thead>
-        <tbody id="tbody"><tr><td colspan="18" class="empty">Carregando…</td></tr></tbody>
+        <tbody id="tbody"><tr><td colspan="19" class="empty">Carregando…</td></tr></tbody>
       </table>
     </div>
     <input type="file" id="fileFoto" accept="image/*" hidden>
@@ -313,10 +313,18 @@ function comPrazo(p,d){const o={...p};PRECO_CAMPOS.forEach(k=>o[k]=noPrazo(p[k],
 // Os preços da planilha são por kg. Produto com gramagem (180g, 400g...) mostra também o preço da unidade = preço do kg × gramas / 1000.
 const GRAMAS={"39494":180,"39495":180,"39592":180,"44176":180,"44177":180,"990699":180,"39498":180,"995865":400,"32385":400,"32386":215,"32388":370,"39509":400,"39508":500,"39512":500,
 "40205":80,"995267":80,"995271":80,"998374":80,"39723":100};
-function gramasDe(p){if(!p)return null;if(p.gramas!=null&&p.gramas!==""&&isFinite(Number(p.gramas)))return Number(p.gramas)||null;
-  const m=/(\d+(?:[.,]\d+)?)\s*g\b/i.exec(p.titulo||"")||/(\d+(?:[.,]\d+)?)\s*g\b/i.exec(p.nome||"");if(m){const g=parseFloat(m[1].replace(",","."));if(g>0&&g<1000)return g}
-  const v=GRAMAS[String(p.sku||"")];return v||null}
+// Opção por produto (08/12, Thiago): "preço por unidade" ligado/desligado e peso da unidade.
+// Na página com login de edição fica salvo para todos (campos gramas e porUnidade); no site fica salvo neste aparelho.
+let unCfg=store.get("unCfg",{})||{};
+function cfgUn(p){return unCfg[String(p&&p.sku||"")]||{}}
+function gramasNome(p){const m=/(\d+(?:[.,]\d+)?)\s*g\b/i.exec(p.titulo||"")||/(\d+(?:[.,]\d+)?)\s*g\b/i.exec(p.nome||"");if(m){const g=parseFloat(m[1].replace(",","."));if(g>0&&g<1000)return g}return GRAMAS[String(p.sku||"")]||null}
+function pesoUn(p){if(!p)return null;const c=cfgUn(p);if(c.g)return c.g;if(p.gramas!=null&&p.gramas!==""&&isFinite(Number(p.gramas))&&Number(p.gramas)>0)return Number(p.gramas);return gramasNome(p)}
+function usaUn(p){const c=cfgUn(p);const on=c.on!=null?c.on:p&&p.porUnidade!=null?!!p.porUnidade:!!gramasNome(p);return on&&!!pesoUn(p)}
+function gramasDe(p){return usaUn(p)?pesoUn(p):null}
 function porUn(v,p){const g=gramasDe(p);if(v==null||!g)return v;return Math.round(Number(v)*g/10)/100}
+function salvarUn(p,patch){
+  if(canEdit&&db){const d={};if("g" in patch)d.gramas=patch.g;if("on" in patch)d.porUnidade=patch.on;salvar(p,d);return}
+  const k=String(p.sku||p.id);unCfg[k]={...(unCfg[k]||{}),...patch};store.set("unCfg",unCfg)}
 // Arte: nenhum prazo marcado = preço da planilha sem falar de prazo. Marcados: o menor vai no preço grande, os outros numa linha menor.
 let prazosArte=store.get("prazosArte2",[]).filter(d=>PRAZOS.includes(d));
 function prazoPrincipal(){return prazosArte.length?Math.min(...prazosArte):null}
@@ -1006,8 +1014,7 @@ function inp(p,field,kind,label){
   return i;
 }
 // Célula de preço: quem edita digita o preço de 28 dias SEM ST; os outros prazos e o preço com ST aparecem calculados embaixo.
-let unTab=store.get("unTab","un");if(!["un","kg"].includes(unTab))unTab="un";
-function unT(v,p){return unTab==="un"?porUn(v,p):v}
+function unT(v,p){return porUn(v,p)}
 function gradePreco(v,p,prazos,unico){
   const g=document.createElement("div");g.className="pz";const t=stDe(p);
   const fixo=fixoPrazo(p)&&prazos.length>1;if(fixo)prazos=[28];const rot=d=>unico?"":fixo?"todos":d+"d";
@@ -1028,6 +1035,16 @@ function precoCel(td,p,field,label){
   if(v==null)return;
   td.appendChild(prazoTab==="todos"?gradePreco(v,p,PRAZOS,false):gradePreco(v,p,[prazoTab],true));
 }
+// Coluna "Preço por": caixinha Unidade + peso da unidade em gramas. Sem peso, a caixinha fica bloqueada e o preço segue por kg.
+function unCel(td,p){
+  const peso=pesoUn(p),on=usaUn(p);
+  const w=document.createElement("div");w.className="unbox";
+  const ck=document.createElement("input");ck.type="checkbox";ck.id="un-"+p.id;ck.checked=on;ck.disabled=!peso;ck.title="Preço por unidade";ck.setAttribute("aria-label","Preço por unidade de "+(p.titulo||p.nome));
+  const pi=document.createElement("input");pi.className="num";pi.inputMode="decimal";pi.id="peso-"+p.id;pi.placeholder="–";pi.title="Peso da unidade em gramas";pi.value=peso?String(peso).replace(".",","):"";pi.setAttribute("aria-label","Peso da unidade em gramas de "+(p.titulo||p.nome));
+  ck.onchange=()=>{salvarUn(p,{on:ck.checked});renderTable(true);renderList();draw()};
+  pi.onchange=()=>{const v=parseNum(pi.value);salvarUn(p,v?{g:v,on:true}:{g:null,on:false});renderTable(true);renderList();draw()};
+  w.append(ck,pi);td.appendChild(w);
+}
 function stCel(td,p){
   const t=stDe(p);
   if(canEdit){const i=document.createElement("input");i.className="num";i.inputMode="decimal";i.style.width="64px";i.id="in-"+p.id+"-st";i.setAttribute("aria-label","ST em % de "+(p.titulo||p.nome));i.value=t==null?"":num(t);
@@ -1041,8 +1058,6 @@ function renderPrazoUI(){
   PRAZOS.forEach(d=>{const lb=document.createElement("label");const i=document.createElement("input");i.type="checkbox";i.checked=prazosArte.includes(d);
     i.onchange=()=>{prazosArte=PRAZOS.filter(x=>x===d?i.checked:prazosArte.includes(x));store.set("prazosArte2",prazosArte);renderPrazoUI();renderList();draw()};
     lb.append(i,document.createTextNode(d+" dias"));ck.appendChild(lb)});
-  const ub=$("unChips");ub.textContent="";const ul=document.createElement("span");ul.className="lbl";ul.textContent="Fatiados e pacotes:";ub.appendChild(ul);
-  [["un","Preço da unidade"],["kg","Preço do kg"]].forEach(([v,t])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t;b.setAttribute("aria-pressed",v===unTab);b.onclick=()=>{unTab=v;store.set("unTab",v);renderPrazoUI();renderTable(true)};ub.appendChild(b)});
   const sb=$("stChips");sb.textContent="";const sl=document.createElement("span");sl.className="lbl";sl.textContent="ST:";sb.appendChild(sl);
   [["ambos","Sem e com ST"],["sem","Sem ST"],["com","Com ST"]].forEach(([v,t])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t;b.setAttribute("aria-pressed",v===stTab);b.onclick=()=>{stTab=v;store.set("stTab",v);renderPrazoUI();renderTable(true)};sb.appendChild(b)});
   $("stArte").checked=stArte;$("oportArte").checked=oportArte;$("oportArte").onchange=e=>{oportArte=e.target.checked;store.set("oportArte",oportArte);draw()};
@@ -1062,11 +1077,12 @@ function row(p){
   cell(tr).textContent=p.sku;
   const nm=cell(tr);nm.style.minWidth="220px";nm.appendChild(inp(p,"titulo","txt","Nome"));
   if(p.nome&&p.nome!==p.titulo){const s=document.createElement("div");s.className="hint";s.style.paddingLeft="8px";s.textContent=p.nome;nm.appendChild(s)}
-  const gr=gramasDe(p),fx=fixoPrazo(p);if(gr||fx){const s=document.createElement("div");s.className="hint";s.style.paddingLeft="8px";s.style.fontWeight="700";
-    s.textContent=[gr?(unTab==="un"?"Preços da unidade de "+num(gr).replace(",00","")+"g":"Unidade de "+num(gr).replace(",00","")+"g"):"",fx?"Mesmo preço em qualquer prazo":""].filter(Boolean).join(" · ");nm.appendChild(s)}
+  const fx=fixoPrazo(p);if(fx){const s=document.createElement("div");s.className="hint";s.style.paddingLeft="8px";s.style.fontWeight="700";
+    s.textContent=fx?"Mesmo preço em qualquer prazo":"";nm.appendChild(s)}
   const mc=cell(tr,"cat");const ms=document.createElement("select");ms.id="marca-"+p.id;ms.disabled=!canEdit;ms.setAttribute("aria-label","Marca");["",...MARCAS].forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=m||"Outra";if(m===marcaDe(p))o.selected=true;ms.appendChild(o)});ms.onchange=()=>salvar(p,{marca:ms.value});mc.appendChild(ms);
   const cc=cell(tr,"cat");const cs=document.createElement("select");cs.id="cat-"+p.id;cs.disabled=!canEdit;cs.setAttribute("aria-label","Categoria");CATS.forEach(c=>{const o=document.createElement("option");o.textContent=c;if(c===p.categoria)o.selected=true;cs.appendChild(o)});cs.onchange=()=>salvar(p,{categoria:cs.value});cc.appendChild(cs);
   stCel(cell(tr,"n"),p);
+  unCel(cell(tr),p);
   precoCel(cell(tr,"n"),p,"tabela","Tabela");
   precoCel(cell(tr,"n"),p,"cx1","1 caixa");
   precoCel(cell(tr,"n"),p,"cx2","2 caixas ou mais");
