@@ -12,6 +12,13 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 - **Preços na arte:** cada degrau de caixas (1 cx, 2 cx ou +, acima de N cx) aparece numa linha, um embaixo do outro, todos do mesmo tamanho. O mais em conta fica em amarelo com borda e preço em vermelho. Quando a planilha não traz o preço de 1 caixa, a linha "1 CX" usa o preço de tabela (o preço de tabela é o de 1 caixa).
 - **Prazo na arte:** caixinhas 7/14/21/28 dias no story. Nenhuma marcada = preço da planilha, sem falar de prazo. Marcadas: os preços saem no menor prazo marcado (com "PAGAMENTO EM N DIAS" acima); os outros prazos do preço mais em conta saem numa linha menor.
 
+- **ST na arte:** caixinha "Preço com ST", junto das caixinhas de prazo, desmarcada por padrão. Marcada: os preços da arte já saem com o ST de cada produto somado, com "PREÇO COM ST" escrito acima dos preços.
+- **ST na tabela:** coluna com o % de ST de cada produto e escolha entre "Sem e com ST", "Sem ST" ou "Com ST".
+
+## ST (substituição tributária)
+
+Os preços dos dados são sem ST. Preço com ST = preço (no prazo escolhido) × (1 + %ST), arredondado em centavos. O % de ST de cada SKU fica na lista `ST_PCT` do `index.html` (relação de 08/12/2026). Se um produto tiver o campo `st` nos dados, ele vale mais que a lista.
+
 ## Prazos
 
 Os preços da planilha (tabela e escalonados) são para 28 dias. 7 dias = preço de 28 dias ÷ 1,015; 14 dias = 7 dias + 0,5%; 21 dias = 7 dias + 1%; 28 dias = 7 dias + 1,5% (o preço da planilha). Arredondado em centavos. A conta é feita no site, os dados continuam com o preço de 28 dias.

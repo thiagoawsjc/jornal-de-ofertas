@@ -110,6 +110,14 @@ tr.inativo td{opacity:.45}
 .pz{display:grid;grid-template-columns:auto auto;gap:1px 8px;justify-content:end;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px}
 .pz span:nth-child(odd){color:var(--muted);font-size:11px;font-weight:700;align-self:center}
 .pz .um{font-size:14px;font-weight:700}
+.pz.st2{grid-template-columns:auto auto auto}
+.pz .cab{color:var(--muted);font-size:10px!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.04em;text-align:right}
+.pz .cst{color:var(--brand);font-weight:700}
+.pz.st2 span:nth-child(odd){color:inherit;font-size:13px;font-weight:400}
+.pz.st2 span.cst,.pz span.cst{color:var(--brand);font-weight:700}
+.pz.st2 .rot{color:var(--muted)!important;font-size:11px!important;font-weight:700!important;align-self:center}
+.stpct{font-weight:700;font-variant-numeric:tabular-nums}
+.stchk{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
 .cathead td{background:var(--bg);font:800 12px var(--font-body);text-transform:uppercase;letter-spacing:.08em;color:var(--brand)}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .btn{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:10px;padding:8px 14px;font:600 13px var(--font-body);cursor:pointer}
@@ -198,8 +206,9 @@ tr.inativo td{opacity:.45}
           <label for="fSelo">Selo amarelo<input id="fSelo" maxlength="60"></label>
           <label for="fValidade">Validade<input id="fValidade" maxlength="60"></label>
           <label for="fRodape">Seu contato (só neste aparelho)<input id="fRodape" maxlength="60" placeholder="Ex.: Pedidos (11) 9 9999-9999"></label>
-          <fieldset class="prazosbox"><legend>Prazo de pagamento na arte</legend>
+          <fieldset class="prazosbox"><legend>Prazo de pagamento e ST na arte</legend>
             <div class="prazoschk" id="prazosArte"></div>
+            <div class="prazoschk stchk"><label><input type="checkbox" id="stArte">Preço com ST</label></div>
             <p class="hint" id="prazosHint">Nenhum marcado: sai o preço da planilha (28 dias), sem falar de prazo.</p>
           </fieldset>
           <button class="primary" id="baixar" type="button">Baixar imagem do story</button>
@@ -212,6 +221,7 @@ tr.inativo td{opacity:.45}
   <section id="viewTabela" role="tabpanel" aria-labelledby="tabTabela" hidden>
     <div class="filters brandrow" id="marcaChipsT" role="group" aria-label="Filtrar por marca"></div>
     <div class="filters prazorow" id="prazoChips" role="group" aria-label="Prazo de pagamento"></div>
+    <div class="filters prazorow" id="stChips" role="group" aria-label="Preço com ou sem ST"></div>
     <div class="toolbar">
       <span class="hint" id="editHint"></span>
       <div style="display:flex;gap:8px;align-items:center"><span class="saved" id="savedMsg"></span><button class="btn" id="novo" type="button" hidden>Adicionar produto</button></div>
@@ -219,9 +229,9 @@ tr.inativo td{opacity:.45}
     <div class="tablebox">
       <table>
         <thead><tr>
-          <th>Foto</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Categoria</th><th class="n">Tabela</th><th class="n">1 cx</th><th class="n">2+ cx</th><th class="n" colspan="2">Acima de N cx</th><th class="n">Desc. máx</th><th>Unidade</th><th>Info da caixa</th><th>Validade</th><th>No story</th><th></th>
+          <th>Foto</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Categoria</th><th class="n">ST</th><th class="n">Tabela</th><th class="n">1 cx</th><th class="n">2+ cx</th><th class="n" colspan="2">Acima de N cx</th><th class="n">Desc. máx</th><th>Unidade</th><th>Info da caixa</th><th>Validade</th><th>No story</th><th></th>
         </tr></thead>
-        <tbody id="tbody"><tr><td colspan="16" class="empty">Carregando…</td></tr></tbody>
+        <tbody id="tbody"><tr><td colspan="17" class="empty">Carregando…</td></tr></tbody>
       </table>
     </div>
     <input type="file" id="fileFoto" accept="image/*" hidden>
@@ -262,9 +272,29 @@ function comPrazo(p,d){const o={...p};PRECO_CAMPOS.forEach(k=>o[k]=noPrazo(p[k],
 // Arte: nenhum prazo marcado = preço da planilha sem falar de prazo. Marcados: o menor vai no preço grande, os outros numa linha menor.
 let prazosArte=store.get("prazosArte2",[]).filter(d=>PRAZOS.includes(d));
 function prazoPrincipal(){return prazosArte.length?Math.min(...prazosArte):null}
-function paraArte(p){const M=prazoPrincipal();if(!M)return p;const o=comPrazo(p,M);o._prazo=M;
-  const b=bestTier(p);o._extras=b?prazosArte.filter(d=>d!==M).sort((a,c)=>a-c).map(d=>d+" DIAS "+brl(noPrazo(b.v,d))):[];return o}
+function paraArte(p){const M=prazoPrincipal();let o=p;
+  if(M){o=comPrazo(p,M);o._prazo=M;const b=bestTier(p);o._extras=b?prazosArte.filter(d=>d!==M).sort((a,c)=>a-c).map(d=>d+" DIAS "+brl(precoArte(noPrazo(b.v,d),p))):[]}
+  if(stNaArte(p)){const pz=o._prazo,ex=o._extras;o=aplicaST(o);if(pz)o._prazo=pz;if(ex)o._extras=ex}
+  return o}
 let prazoTab=store.get("prazoTab","todos");
+/* ---------- ST (substituição tributária) ---------- */
+// % de ST por SKU (relação de 08/12/2026). Os preços dos dados são SEM ST; com ST = preço × (1 + %ST), arredondado em centavos.
+// Um produto pode ter o campo "st" nos dados, que vale mais que esta lista.
+const ST_PCT={"39468":2.99,"39472":2.99,"39515":2.99,"39473":2.99,"39672":2.99,"39674":2.99,"39477":2.99,"995865":2.99,"39494":2.99,"39495":2.99,"39592":2.99,"44176":2.99,"44177":2.99,"990699":2.99,
+"43617":15.18,"44414":15.66,"32383":3.68,"32385":3.68,"32386":3.68,"32388":3.68,"39509":0,"39510":0,"39511":0,
+"989559":3.68,"989974":3.68,"996663":3.68,"989546":3.68,"995337":3.68,"995334":3.68,"995335":3.68,"995325":3.68,"995336":3.68,"995857":3.68,
+"992553":3.68,"992555":3.68,"993571":3.68,"239409":3.68,"994828":16.78,"40205":15.66,"995265":15.66,"993156":16.78,"39723":15.73,"995267":15.66,
+"995271":15.66,"997572":15.66,"998374":0,"997663":3.68,"999840":0,"999856":0,"233829":0,"999843":15.66,"999844":15.66,
+"233149":0,"240159":0,"995572":0,"241319":0,"997777":0,"997779":0,"999858":0,"233779":15.66,"62272":3.68,"27334":15.66,
+"999853":15.66,"999854":15.66,"999852":15.73,"989973":0,"990196":15.18,"999777":15.66,"999780":15.66,"999801":15.73,"999779":15.66};
+function stDe(p){if(p&&p.st!=null&&p.st!==""&&isFinite(Number(p.st)))return Number(p.st);const v=ST_PCT[String(p&&p.sku||"")];return v==null?null:v}
+function comST(v,p){if(v==null||v==="")return null;const t=stDe(p);if(t==null)return null;return Math.round(Number(v)*(1+t/100)*100)/100}
+function aplicaST(p){const o={...p};PRECO_CAMPOS.forEach(k=>o[k]=comST(p[k],p));o._st=true;return o}
+// Arte: caixinha "Preço com ST" (desmarcada por padrão). Tabela: sem ST, com ST ou os dois.
+let stArte=!!store.get("stArte",false);
+let stTab=store.get("stTab","ambos");if(!["sem","com","ambos"].includes(stTab))stTab="ambos";
+function stNaArte(p){return stArte&&stDe(p)!=null}
+function precoArte(v,p){return stNaArte(p)?comST(v,p):v}
 
 /* ---------- Abas ---------- */
 function setTab(t){const s=t==="story";$("tabStory").setAttribute("aria-selected",s);$("tabTabela").setAttribute("aria-selected",!s);$("viewStory").hidden=!s;$("viewTabela").hidden=s;store.set("tab",t)}
@@ -306,7 +336,7 @@ function renderList(){
     if(i>=0){const n=document.createElement("span");n.className="num";n.textContent=i+1;ph.appendChild(n)}
     const tx=document.createElement("span");
     const nm=document.createElement("span");nm.className="nm";nm.textContent=p.titulo||p.nome;nm.style.display="block";
-    const pr=document.createElement("span");pr.className="pr";const d=desc(p);const M=prazoPrincipal();pr.textContent="a partir de "+brl(M?noPrazo(best(p),M):best(p))+(M?" em "+M+" dias":"")+(d>0?"  ·  -"+d+"%":"");pr.style.display="block";
+    const pr=document.createElement("span");pr.className="pr";const d=desc(p);const M=prazoPrincipal();pr.textContent="a partir de "+brl(precoArte(M?noPrazo(best(p),M):best(p),p))+(M?" em "+M+" dias":"")+(stNaArte(p)?" com ST":"")+(d>0?"  ·  -"+d+"%":"");pr.style.display="block";
     tx.append(nm,pr);b.append(ph,tx);
     b.onclick=()=>{const k=sel.indexOf(p.id);if(k>=0)sel.splice(k,1);else{if(sel.length>=MAX){setStatus("O story comporta até "+MAX+" produtos. Tire um antes de incluir outro.",true);return}sel.push(p.id)}store.set("sel",sel);renderList();draw()};
     box.appendChild(b);
@@ -366,7 +396,7 @@ function logoContorno(ctx,img,x,y,w,h){
 function plural(n,s,p){return n+" "+(n===1?s:p)}
 function bestTier(p){
   const r=p.extraPreco!=null?{v:p.extraPreco,lab:"ACIMA DE "+plural(p.extraQtd||2,"CAIXA","CAIXAS")}:p.cx2!=null?{v:p.cx2,lab:"A PARTIR DE 2 CAIXAS"}:p.cx1!=null?{v:p.cx1,lab:"A PARTIR DE 1 CAIXA"}:null;
-  if(r&&p._prazo)r.pz=p._prazo+" DIAS";
+  if(r&&(p._prazo||p._st))r.pz=[p._prazo?"PAGAMENTO EM "+p._prazo+" DIAS":"",p._st?"PREÇO COM ST":""].filter(Boolean).join(" · ");
   return r;
 }
 function comPz(bt,lab){return bt.pz?lab+" · "+bt.pz:lab}
@@ -457,7 +487,7 @@ function pilhaPrecos(ctx,x,y,w,h,list,unidade,T){
   });
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
 }
-function linhaPrazo(p){const bt=bestTier(p);return bt&&bt.pz?"PAGAMENTO EM "+bt.pz:""}
+function linhaPrazo(p){const bt=bestTier(p);return bt&&bt.pz?bt.pz:""}
 /* ---------- Layouts e camadas móveis (arrastar e redimensionar) ---------- */
 const ESTILOS=[
   {id:"classico",nome:"Clássico"},
@@ -813,13 +843,13 @@ function renderTable(force){
   const tb=$("tbody");
   if(!force&&tb.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return; // não atrapalha quem está digitando
   tb.textContent="";
-  if(!produtos.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=16;td.className="empty";td.textContent=db?"Nenhum produto cadastrado ainda.":"Os produtos aparecem aqui quando a página está aberta com login no Claude.";tr.appendChild(td);tb.appendChild(tr);return}
+  if(!produtos.length){const tr=document.createElement("tr");const td=document.createElement("td");td.colSpan=17;td.className="empty";td.textContent=db?"Nenhum produto cadastrado ainda.":"Os produtos aparecem aqui quando a página está aberta com login no Claude.";tr.appendChild(td);tb.appendChild(tr);return}
   [...MARCAS,"Outras"].filter(m=>marcaF==="Todas"||m===marcaF).forEach(mg=>{
     const doMarca=produtos.filter(p=>grupoMarca(p)===mg);if(!doMarca.length)return;
-    const bh=document.createElement("tr");bh.className="brandhead";const bd=document.createElement("td");bd.colSpan=16;bd.textContent=mg+" · "+doMarca.length+" produtos";bh.appendChild(bd);tb.appendChild(bh);
+    const bh=document.createElement("tr");bh.className="brandhead";const bd=document.createElement("td");bd.colSpan=17;bd.textContent=mg+" · "+doMarca.length+" produtos";bh.appendChild(bd);tb.appendChild(bh);
     CATS.concat(["Sem categoria"]).forEach(cg=>{
       const list=doMarca.filter(p=>(CATS.includes(p.categoria)?p.categoria:"Sem categoria")===cg);if(!list.length)return;
-      const h=document.createElement("tr");h.className="cathead";const hd=document.createElement("td");hd.colSpan=16;hd.textContent=cg;h.appendChild(hd);tb.appendChild(h);
+      const h=document.createElement("tr");h.className="cathead";const hd=document.createElement("td");hd.colSpan=17;hd.textContent=cg;h.appendChild(hd);tb.appendChild(h);
       list.forEach(p=>tb.appendChild(row(p)));
     });
   });
@@ -831,16 +861,31 @@ function inp(p,field,kind,label){
   i.onchange=()=>{let v;if(kind==="num"){v=parseNum(i.value);i.value=num(v)}else if(kind==="qtd"){v=parseInt(i.value,10);v=isFinite(v)?v:null;i.value=v??""}else v=i.value.trim();if(v===(p[field]??(kind==="txt"?"":null)))return;salvar(p,{[field]:v})};
   return i;
 }
-// Célula de preço: quem edita digita o preço de 28 dias; os outros prazos aparecem calculados embaixo.
+// Célula de preço: quem edita digita o preço de 28 dias SEM ST; os outros prazos e o preço com ST aparecem calculados embaixo.
+function gradePreco(v,p,prazos,unico){
+  const g=document.createElement("div");g.className="pz";const t=stDe(p);
+  const modo=t==null?"sem":stTab;const sp=(txt,c)=>{const e=document.createElement("span");if(c)e.className=c;e.textContent=txt;return e};
+  if(modo==="ambos"){g.classList.add("st2");
+    g.append(sp("","cab"),sp("sem ST","cab"),sp("com ST","cab"));
+    prazos.forEach(d=>g.append(sp(unico?"":d+"d","rot"),sp(num(noPrazo(v,d))),sp(num(comST(noPrazo(v,d),p)),"cst")));
+    return g}
+  const val=d=>num(modo==="com"?comST(noPrazo(v,d),p):noPrazo(v,d));
+  if(unico){const b=sp(val(prazos[0]),"um"+(modo==="com"?" cst":""));b.style.gridColumn="1 / -1";g.appendChild(b)}
+  else prazos.forEach(d=>g.append(sp(d+"d"),sp(val(d),modo==="com"?"cst":"")));
+  return g;
+}
 function precoCel(td,p,field,label){
   const v=p[field];
-  if(canEdit){td.appendChild(inp(p,field,"num",label+" (28 dias)"));if(v==null)return;
-    const g=document.createElement("div");g.className="pz";[7,14,21].forEach(d=>{const a=document.createElement("span");a.textContent=d+"d";const b=document.createElement("span");b.textContent=num(noPrazo(v,d));g.append(a,b)});td.appendChild(g);return}
+  if(canEdit){td.appendChild(inp(p,field,"num",label+" (28 dias, sem ST)"));if(v==null)return;
+    td.appendChild(gradePreco(v,p,stTab==="sem"?[7,14,21]:PRAZOS,false));return}
   if(v==null)return;
-  const g=document.createElement("div");g.className="pz";
-  if(prazoTab==="todos")PRAZOS.forEach(d=>{const a=document.createElement("span");a.textContent=d+"d";const b=document.createElement("span");b.textContent=num(noPrazo(v,d));g.append(a,b)});
-  else{const b=document.createElement("span");b.className="um";b.textContent=num(noPrazo(v,prazoTab));b.style.gridColumn="1 / -1";g.appendChild(b)}
-  td.appendChild(g);
+  td.appendChild(prazoTab==="todos"?gradePreco(v,p,PRAZOS,false):gradePreco(v,p,[prazoTab],true));
+}
+function stCel(td,p){
+  const t=stDe(p);
+  if(canEdit){const i=document.createElement("input");i.className="num";i.inputMode="decimal";i.style.width="64px";i.id="in-"+p.id+"-st";i.setAttribute("aria-label","ST em % de "+(p.titulo||p.nome));i.value=t==null?"":num(t);
+    i.onchange=()=>{const n=parseNum(i.value);i.value=n==null?"":num(n);salvar(p,{st:n})};td.appendChild(i);return}
+  const s=document.createElement("span");s.className="stpct";s.textContent=t==null?"–":num(t)+"%";td.appendChild(s);
 }
 function renderPrazoUI(){
   const box=$("prazoChips");box.textContent="";const l=document.createElement("span");l.className="lbl";l.textContent="Prazo:";box.appendChild(l);
@@ -849,8 +894,13 @@ function renderPrazoUI(){
   PRAZOS.forEach(d=>{const lb=document.createElement("label");const i=document.createElement("input");i.type="checkbox";i.checked=prazosArte.includes(d);
     i.onchange=()=>{prazosArte=PRAZOS.filter(x=>x===d?i.checked:prazosArte.includes(x));store.set("prazosArte2",prazosArte);renderPrazoUI();renderList();draw()};
     lb.append(i,document.createTextNode(d+" dias"));ck.appendChild(lb)});
+  const sb=$("stChips");sb.textContent="";const sl=document.createElement("span");sl.className="lbl";sl.textContent="ST:";sb.appendChild(sl);
+  [["ambos","Sem e com ST"],["sem","Sem ST"],["com","Com ST"]].forEach(([v,t])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t;b.setAttribute("aria-pressed",v===stTab);b.onclick=()=>{stTab=v;store.set("stTab",v);renderPrazoUI();renderTable(true)};sb.appendChild(b)});
+  $("stArte").checked=stArte;
+  $("stArte").onchange=e=>{stArte=e.target.checked;store.set("stArte",stArte);renderPrazoUI();renderList();draw()};
   const M=prazoPrincipal();
-  $("prazosHint").textContent=!M?"Nenhum marcado: sai o preço da planilha (28 dias), sem falar de prazo.":prazosArte.length===1?"A arte mostra o preço para pagamento em "+M+" dias.":"O preço grande é o de "+M+" dias. Os outros prazos marcados aparecem numa linha menor embaixo.";
+  const txtPz=!M?"Nenhum prazo marcado: sai o preço da planilha (28 dias), sem falar de prazo.":prazosArte.length===1?"A arte mostra o preço para pagamento em "+M+" dias.":"O preço grande é o de "+M+" dias. Os outros prazos marcados aparecem numa linha menor embaixo.";
+  $("prazosHint").textContent=txtPz+(stArte?" Preços com o ST de cada produto já somado (escrito PREÇO COM ST).":" Preços sem ST.");
 }
 function row(p){
   const tr=document.createElement("tr");if(p.ativo===false)tr.className="inativo";
@@ -865,6 +915,7 @@ function row(p){
   if(p.nome&&p.nome!==p.titulo){const s=document.createElement("div");s.className="hint";s.style.paddingLeft="8px";s.textContent=p.nome;nm.appendChild(s)}
   const mc=cell(tr,"cat");const ms=document.createElement("select");ms.id="marca-"+p.id;ms.disabled=!canEdit;ms.setAttribute("aria-label","Marca");["",...MARCAS].forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=m||"Outra";if(m===marcaDe(p))o.selected=true;ms.appendChild(o)});ms.onchange=()=>salvar(p,{marca:ms.value});mc.appendChild(ms);
   const cc=cell(tr,"cat");const cs=document.createElement("select");cs.id="cat-"+p.id;cs.disabled=!canEdit;cs.setAttribute("aria-label","Categoria");CATS.forEach(c=>{const o=document.createElement("option");o.textContent=c;if(c===p.categoria)o.selected=true;cs.appendChild(o)});cs.onchange=()=>salvar(p,{categoria:cs.value});cc.appendChild(cs);
+  stCel(cell(tr,"n"),p);
   precoCel(cell(tr,"n"),p,"tabela","Tabela");
   precoCel(cell(tr,"n"),p,"cx1","1 caixa");
   precoCel(cell(tr,"n"),p,"cx2","2 caixas ou mais");
