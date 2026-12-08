@@ -90,6 +90,7 @@ button,input,select{font-family:inherit}
 .pwrap .pitem{padding-right:44px}
 .lotebtn{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:30px;height:30px;border-radius:999px;border:1.5px solid var(--brand);background:var(--surface);color:var(--brand);font:900 20px/1 var(--font-body);cursor:pointer;display:grid;place-items:center;padding:0}
 .lotebtn:hover{background:var(--brand);color:var(--brand-fg)}
+.lotecel{white-space:nowrap;font-size:13px;line-height:1.5}.lotecel b{color:var(--brand)}.lotemais{padding:4px 10px;font-size:12px;margin-top:2px}
 .lotetag{display:inline-block;white-space:nowrap;margin-top:4px;background:#FFC81E;color:#5A1300;font:800 11px var(--font-body);border-radius:6px;padding:2px 6px}
 .dlg{border:0;border-radius:18px;padding:0;width:min(440px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.35);color:var(--fg);background:var(--surface)}
 .dlg::backdrop{background:rgba(30,15,10,.45)}
@@ -265,9 +266,9 @@ tr.inativo td{opacity:.45}
     <div class="tablebox">
       <table>
         <thead><tr>
-          <th>Foto</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Categoria</th><th class="n">ST</th><th class="n">Tabela</th><th class="n">1 cx</th><th class="n">2+ cx</th><th class="n" colspan="2">Acima de N cx</th><th class="n">Desc. máx</th><th>Unidade</th><th>Info da caixa</th><th>Validade</th><th>No story</th><th></th>
+          <th>Foto</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Categoria</th><th class="n">ST</th><th class="n">Tabela</th><th class="n">1 cx</th><th class="n">2+ cx</th><th class="n" colspan="2">Acima de N cx</th><th class="n">Desc. máx</th><th>Unidade</th><th>Info da caixa</th><th>Validade</th><th>Oportunidade (lotes)</th><th>No story</th><th></th>
         </tr></thead>
-        <tbody id="tbody"><tr><td colspan="17" class="empty">Carregando…</td></tr></tbody>
+        <tbody id="tbody"><tr><td colspan="18" class="empty">Carregando…</td></tr></tbody>
       </table>
     </div>
     <input type="file" id="fileFoto" accept="image/*" hidden>
@@ -579,9 +580,9 @@ function pilhaPrecos(ctx,x,y,w,h,list,unidade,T){
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
 }
 // Faixa "OPORTUNIDADE" com os lotes de validade curta: cabeçalho vermelho + uma linha por lote (validade à esquerda, preço à direita)
-function oportH(p,u){const n=(p._lotes||[]).length;return n?u*.62+n*u*1.05+u*.12:0}
+function oportH(p,u){const n=(p._lotes||[]).length;return n?u*.5+n*u*.85+u*.1:0}
 function faixaOport(ctx,p,x,y,w,h,u){
-  const L=p._lotes||[];if(!L.length)return;const hd=u*.62;
+  const L=p._lotes||[];if(!L.length)return;const hd=u*.5;
   ctx.save();ctx.shadowColor="rgba(0,0,0,.22)";ctx.shadowBlur=8;ctx.shadowOffsetY=3;ctx.fillStyle="#FFD21F";rr(ctx,x,y,w,h,u*.22);ctx.fill();ctx.restore();
   ctx.save();rr(ctx,x,y,w,h,u*.22);ctx.clip();ctx.fillStyle="#D7141E";ctx.fillRect(x,y,w,hd);ctx.restore();
   ctx.fillStyle="#FFFFFF";ctx.textAlign="center";ctx.textBaseline="middle";
@@ -709,10 +710,10 @@ function cardVertical(ctx,p,img,x,y,w,h,T,borda){
   fundoCartao(ctx,x,y,w,h,24,borda);
   const P=Math.max(12,w*.05);const u=Math.min(w/8.2,h/11.5);
   const fx=faixasArte(p);const bt=fx.length?(bestTier(p)||{v:fx[0].v}):null;const pz=linhaPrazo(p);
-  const pbH=bt?fx.length*u*(duplo(fx)?1.8:1.5)+(fx.length-1)*Math.min(10,u*.15):0,pillH=bt&&pz?u*.7:0;const ext=p._extras||[];const extH=bt&&ext.length?u*.75:0;const oH=bt?oportH(p,u):0;
+  const pbH=bt?fx.length*u*(duplo(fx)?1.45:1.15)+(fx.length-1)*Math.min(8,u*.1):0,pillH=bt&&pz?u*.7:0;const ext=p._extras||[];const extH=bt&&ext.length?u*.75:0;const oH=bt?oportH(p,u):0;
   const nm=(p.titulo||p.nome||"").toUpperCase();
   ctx.textAlign="center";ctx.textBaseline="alphabetic";
-  let ns=Math.round(u*.82),lines;for(;;){ctx.font="900 "+ns+"px Archivo";lines=wrap(ctx,nm,w-P*2,99);if(lines.length<=2||ns<=u*.58)break;ns-=2}
+  let ns=Math.round(u*.62),lines;for(;;){ctx.font="900 "+ns+"px Archivo";lines=wrap(ctx,nm,w-P*2,99);if(lines.length<=2||ns<=u*.46)break;ns-=2}
   lines=wrap(ctx,nm,w-P*2,2);const nameH=lines.length*ns*1.06;
   const yPrice=y+h-P-pbH-extH-oH,yPill=yPrice-(bt?u*.22+pillH:0),yName=yPill-u*.25-nameH;
   const ih=Math.max(40,yName-u*.2-(y+P));
@@ -739,14 +740,15 @@ function cardLinha(ctx,p,img,x,y,w,h,T){
   const nm=(p.titulo||p.nome||"").toUpperCase();const outros=[...(p._extras||[])];
   const u=h/5.2;
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
-  const labS=Math.round(u*.62),outS=Math.round(u*.5);const extraH=(bt&&bt.pz?labS*1.5:0)+(outros.length?outS*1.4:0);
-  let ns=Math.round(u*1.05),lines;for(;;){ctx.font="900 "+ns+"px Archivo";lines=wrap(ctx,nm,tw,99);if((lines.length<=3&&lines.every(l=>ctx.measureText(l).width<=tw)&&lines.length*ns*1.04+extraH<=h-P*2)||ns<=u*.25)break;ns-=2}
+  const labS=Math.round(u*.62),outS=Math.round(u*.5);const oU=u*.85,oH=bt?oportH(p,oU):0;const extraH=(bt&&bt.pz?labS*1.5:0)+(outros.length?outS*1.4:0)+oH;
+  let ns=Math.round(u*.8),lines;for(;;){ctx.font="900 "+ns+"px Archivo";lines=wrap(ctx,nm,tw,99);if((lines.length<=3&&lines.every(l=>ctx.measureText(l).width<=tw)&&lines.length*ns*1.04+extraH<=h-P*2)||ns<=u*.25)break;ns-=2}
   lines=wrap(ctx,nm,tw,3);
-  const blocoH=lines.length*ns*1.04+(bt&&bt.pz?labS*1.5:0)+(outros.length?outS*1.4:0);
+  const blocoH=lines.length*ns*1.04+(bt&&bt.pz?labS*1.5:0)+(outros.length?outS*1.4:0)+oH;
   let cy=y+(h-blocoH)/2+ns*.85;
   ctx.fillStyle=T.name;ctx.font="900 "+ns+"px Archivo";lines.forEach(l=>{ctx.fillText(l,tx,cy);cy+=ns*1.04});
   if(bt&&bt.pz){const bl=cabe(ctx,curtoPrazo(p),"900 {s}px Archivo",labS,tw,Math.max(12,labS*.5));ctx.fillStyle=T.price;ctx.fillText(bl,tx,cy+labS*.35);cy+=labS*1.5}
-  if(outros.length){const t=linhaExtras(ctx,outros,"  ·  ","700 {s}px Archivo",outS,tw,12);ctx.fillStyle="#6B6560";ctx.fillText(t,tx,cy+outS*.3)}
+  if(outros.length){const t=linhaExtras(ctx,outros,"  ·  ","700 {s}px Archivo",outS,tw,12);ctx.fillStyle="#6B6560";ctx.fillText(t,tx,cy+outS*.3);cy+=outS*1.4}
+  if(oH)faixaOport(ctx,p,tx,cy-ns*.85+oU*.12,tw,oH-oU*.12,oU);
   if(bt){const sh=duplo(fx)?ph:Math.min(ph,fx.length*Math.min(ph*.62,h*.4)+(fx.length-1)*10);pilhaPrecos(ctx,x+w-P-pw,y+(h-sh)/2,pw,sh,fx,p.unidade||"",T)}
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
 }
@@ -754,7 +756,7 @@ function vazio(ctx,W,top,bot,escuro){ctx.fillStyle=escuro?"rgba(0,0,0,.06)":"rgb
 function gradeVertical(ctx,items,imgs,T,x0,top,wTot,hTot,borda,colsForce){
   const n=items.length;if(!n)return;
   const cols=colsForce||(n<=2?n:n<=4?2:3);const rows=Math.ceil(n/cols);const gap=20;
-  const cw=(wTot-gap*(cols-1))/cols;const ch=Math.min(cols===1?1000:cols===2?820:720,(hTot-gap*(rows-1))/rows);
+  const cw=(wTot-gap*(cols-1))/cols;const ch=Math.min(cols===1?1000:cols===2?1000:860,(hTot-gap*(rows-1))/rows);
   const used=rows*ch+gap*(rows-1);const off=top+Math.max(0,(hTot-used)/2);
   items.forEach((p,i)=>{const r=Math.floor(i/cols),c=i%cols;const naLinha=Math.min(cols,n-r*cols);const sobra=(cols-naLinha)*(cw+gap)/2;
     let w=cw;if(cols===1)w=Math.min(cw,720);const x=x0+sobra+c*(cw+gap)+(cw-w)/2;cardVertical(ctx,p,imgs[i],x,off+r*(ch+gap),w,ch,T,borda)});
@@ -804,7 +806,7 @@ function renderArte(ctx,est,A,tx,lay,rec){
       if(rest){const cols=rest<=3?rest:rest===4?2:rest<=6?3:4;gradeVertical(ctx,items.slice(1),imgs.slice(1),T,30,hy+hh+gap,W-60,areaBot-(hy+hh+gap),null,cols)}
     }else{
       const cols=n<=3?1:2;const rows=Math.ceil(n/cols);const gap=20,pad=30;
-      const cw=(W-pad*2-gap*(cols-1))/cols;const ch=Math.min(n===1?900:cols===1?620:560,(hA-gap*(rows-1))/rows);
+      const cw=(W-pad*2-gap*(cols-1))/cols;const ch=Math.min(n===1?900:cols===1?620:1000,(hA-gap*(rows-1))/rows);
       const used=rows*ch+gap*(rows-1);const off=areaTop+Math.max(0,(hA-used)/2);
       items.forEach((p,i)=>{const c=i%cols,r=Math.floor(i/cols);let x=pad+c*(cw+gap),w=cw;const yy=off+r*(ch+gap);if(cols===2&&n%2===1&&i===n-1){x=pad;w=W-pad*2}if(w<W/2&&ch>w*.9)cardVertical(ctx,p,imgs[i],x,yy,w,ch,T,null);else card(ctx,p,imgs[i],x,yy,w,ch,T)});
     }
@@ -904,7 +906,7 @@ function card(ctx,p,img,x,y,w,h,T){
   const u=Math.min(th/(wide?8.2:9.6),tw/7.2);
   ctx.textAlign=wide?"left":"left";ctx.textBaseline="alphabetic";
   const nm=(p.titulo||p.nome||"").toUpperCase();
-  let ns=Math.round(u*1.05),lines;for(;;){ctx.font="900 "+ns+"px Archivo";lines=wrap(ctx,nm,tw,99);if(lines.length<=3||ns<=u*.7)break;ns-=2}
+  let ns=Math.round(u*.8),lines;for(;;){ctx.font="900 "+ns+"px Archivo";lines=wrap(ctx,nm,tw,99);if(lines.length<=3||ns<=u*.56)break;ns-=2}
   lines=wrap(ctx,nm,tw,3);ctx.fillStyle=T.name;
   let cy=ty+ns*.92;lines.forEach(l=>{ctx.fillText(l,tx,cy);cy+=ns*1.04});
   cy+=u*.12;
@@ -913,7 +915,7 @@ function card(ctx,p,img,x,y,w,h,T){
     if(pz){const t=cabe(ctx,curtoPrazo(p),"900 {s}px Archivo",Math.round(u*.62),tw,Math.max(12,u*.35));ctx.fillStyle=T.price;ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText(t,tx,cy+u*.4);cy+=u*.9}
     const k=fx.length,gp=Math.min(14,u*.2);
     const infoH=info.length?u*1.3:0;if(outros.length&&y+h-P-cy-infoH-u*.3-u*.85<k*u*1.25)outros.length=0;const outH=outros.length?u*.85:0;const oH=oportH(p,u);
-    const boxH=Math.max(k*u*1.1,Math.min(k*u*3+(k-1)*gp,y+h-P-cy-infoH-outH-oH-u*.1));
+    const boxH=Math.max(k*u*1.1,Math.min(k*u*1.9+(k-1)*gp,y+h-P-cy-infoH-outH-oH-u*.1));
     pilhaPrecos(ctx,tx,cy,tw,boxH,fx,p.unidade||"",T);cy+=boxH+u*.2;
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
     if(outros.length){const t=linhaExtras(ctx,outros,"   ·   ","700 {s}px Archivo",Math.round(u*.6),tw,12);ctx.fillStyle="#6B6560";ctx.fillText(t,tx,cy+u*.55);cy+=outH}
@@ -945,7 +947,7 @@ function renderLotes(){const p=produtos.find(q=>q.id===loteP);if(!p)return;const
     const x=document.createElement("button");x.type="button";x.className="x";x.textContent="Remover";x.onclick=()=>gravarLotes(p,(p.lotes||[]).filter(k=>k!==l));
     it.append(v,pc,x);box.appendChild(it)});
 }
-function gravarLotes(p,lotes){p.lotes=lotes;renderLotes();renderList();draw();salvar(p,{lotes})}
+function gravarLotes(p,lotes){p.lotes=lotes;renderLotes();renderList();renderTable(true);draw();salvar(p,{lotes})}
 function abrirLotes(p){loteP=p.id;$("loteProd").textContent=(p.titulo||p.nome)+" · SKU "+p.sku+" · 1 cx "+brl(p.cx1!=null?p.cx1:p.tabela)+"/kg";$("loteImg").src=imgUrl(p)||"";$("loteVal").value="";$("lotePreco").value="";renderLotes();$("loteDlg").showModal()}
 $("loteAdd").onclick=()=>{const p=produtos.find(q=>q.id===loteP);if(!p)return;const val=$("loteVal").value;const pr=Number(String($("lotePreco").value).replace(/\./g,"").replace(",","."));
   if(!val||!(pr>0)){setStatus("Informe a data de validade e o preço do lote.",true);return}
@@ -1074,6 +1076,10 @@ function row(p){
   const un=cell(tr);const ui=inp(p,"unidade","txt","Unidade do preço");ui.style.width="64px";ui.placeholder="kg";un.appendChild(ui);
   const ic=cell(tr);ic.style.minWidth="150px";const ii=inp(p,"infoCaixa","txt","Informação da caixa");ii.placeholder="Ex.: 2 peças por caixa";ic.appendChild(ii);
   const vc=cell(tr);vc.style.minWidth="130px";const vi=inp(p,"validadeProd","txt","Validade do produto");vi.placeholder="Ex.: Data longa";vc.appendChild(vi);
+  const lc=cell(tr);lc.style.minWidth="150px";const la=lotesAtivos(p);
+  la.forEach(l=>{const d=document.createElement("div");d.className="lotecel";d.innerHTML="<span>Val. "+dataBR(l.validade)+"</span> <b>"+brl(unT(Number(l.preco),p))+"</b>";lc.appendChild(d)});
+  if(canEdit){const b=document.createElement("button");b.type="button";b.className="btn lotemais";b.textContent=la.length?"+ / editar":"+ Lote";b.setAttribute("aria-label","Lotes com desconto de "+(p.titulo||p.nome));b.onclick=()=>abrirLotes(p);lc.appendChild(b)}
+  else if(!la.length)lc.textContent="—";
   const at=cell(tr);const ck=document.createElement("input");ck.type="checkbox";ck.id="ativo-"+p.id;ck.checked=p.ativo!==false;ck.disabled=!canEdit;ck.style.width="auto";ck.setAttribute("aria-label","Disponível para o story");ck.onchange=()=>salvar(p,{ativo:ck.checked});at.appendChild(ck);
   const ac=cell(tr);
   if(canEdit){const box=document.createElement("div");box.className="rowact";const del=document.createElement("button");del.type="button";del.textContent="Excluir";
