@@ -25,7 +25,7 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 
 ## Preço da unidade e marcas sem prazo
 
-- Produtos com gramagem no nome (180g, 400g, 215g...) mostram o preço da unidade = preço do kg × gramas ÷ 1000 (lista `GRAMAS` no `index.html`, ou a gramagem lida do nome). Na arte sai com "UN"; na tabela há a escolha "Preço da unidade / Preço do kg".
+- Preço da unidade = preço do kg × gramas ÷ 1000. Na tabela, a coluna "Un. (g)" tem uma caixinha (preço por unidade) e o peso da unidade em gramas, por produto. Produto com gramagem no nome já vem marcado (lista `GRAMAS` ou gramagem lida do nome). Na página com edição fica salvo para todos (campos `gramas` e `porUnidade`); no site, neste aparelho. Na arte sai com "UN".
 - Hans e Eder não mudam de preço com o prazo: vale o preço da tabela em qualquer prazo (`MARCAS_SEM_PRAZO`).
 
 ## ST (substituição tributária)
