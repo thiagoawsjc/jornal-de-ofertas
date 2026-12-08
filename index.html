@@ -582,8 +582,11 @@ function pilhaPrecos(ctx,x,y,w,h,list,unidade,T){
     ctx.fillStyle=best?T.pill:"#F2EEE9";rr(ctx,x,ry,w,rh,rh*.2);ctx.fill();ctx.restore();
     ctx.lineWidth=Math.max(3,rh*(L.modo==="empilhado"?.04:.06));ctx.strokeStyle=best?T.price:T.name;rr(ctx,x+ctx.lineWidth/2,ry+ctx.lineWidth/2,w-ctx.lineWidth,rh-ctx.lineWidth,rh*.2);ctx.stroke();
     const mid=ry+rh/2;
-    ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillStyle=T.name;ctx.font="900 "+qS*sc+"px Archivo";
-    m.ql.forEach((l,j)=>ctx.fillText(l,x+pad,mid+2+(j-(m.ql.length-1)/2)*qS*sc*1.05));
+    ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillStyle=T.name;
+    // rótulo da quantidade cresce quando sobra espaço na caixinha (08/12, Thiago)
+    const livre=w-pad*2-m.wp*sc-pad*.8;const nL=m.ql.length;const qq=Math.max(qS*sc,Math.min(qS*1.25,qS*sc*livre/Math.max(1,m.wq*sc),rh*(nL>1?.36:.5)));
+    ctx.font="900 "+qq+"px Archivo";
+    m.ql.forEach((l,j)=>ctx.fillText(l,x+pad,mid+2+(j-(nL-1)/2)*qq*1.05));
     const right=x+w-pad;const corST=best?T.price:T.name;
     if(m.ps.length>1&&L.modo==="empilhado"){
       const tx=right-m.wp*sc;
@@ -598,9 +601,9 @@ function pilhaPrecos(ctx,x,y,w,h,list,unidade,T){
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
 }
 // Faixa "OPORTUNIDADE" com os lotes de validade curta: cabeçalho vermelho + uma linha por lote (validade à esquerda, preço à direita)
-function oportH(p,u){const n=(p._lotes||[]).length;return n?u*.5+n*u*.85+u*.1:0}
+function oportH(p,u){const n=(p._lotes||[]).length;return n?u*.56+n*u*1.15+u*.12:0} // lote em destaque, maior que as caixinhas (08/12, Thiago)
 function faixaOport(ctx,p,x,y,w,h,u){
-  const L=p._lotes||[];if(!L.length)return;const hd=u*.5;
+  const L=p._lotes||[];if(!L.length)return;const hd=u*.56;
   ctx.save();ctx.shadowColor="rgba(0,0,0,.22)";ctx.shadowBlur=8;ctx.shadowOffsetY=3;ctx.fillStyle="#FFD21F";rr(ctx,x,y,w,h,u*.22);ctx.fill();ctx.restore();
   ctx.save();rr(ctx,x,y,w,h,u*.22);ctx.clip();ctx.fillStyle="#D7141E";ctx.fillRect(x,y,w,hd);ctx.restore();
   ctx.fillStyle="#FFFFFF";ctx.textAlign="center";ctx.textBaseline="middle";
@@ -610,9 +613,9 @@ function faixaOport(ctx,p,x,y,w,h,u){
     if(i){ctx.strokeStyle="rgba(120,60,0,.35)";ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(x+pad,ry);ctx.lineTo(x+w-pad,ry);ctx.stroke();ctx.setLineDash([])}
     const pr=brl(l.v)+(p.unidade?" "+p.unidade:"");const sem=l.v0!=null?"S/ ST "+brl(l.v0)+"  ":"";
     ctx.textBaseline="middle";ctx.textAlign="left";ctx.fillStyle="#5A1300";
-    const lab=cabe(ctx,["LOTE VAL. "+dataBR(l.val),"VAL. "+dataBR(l.val),dataBR(l.val)],"900 {s}px Archivo",Math.round(rh*.36),w*.42,10);ctx.fillText(lab,x+pad,mid+1);const lw=ctx.measureText(lab).width;
+    const lab=cabe(ctx,["LOTE VAL. "+dataBR(l.val),"VAL. "+dataBR(l.val),dataBR(l.val)],"900 {s}px Archivo",Math.round(rh*.34),w*.42,10);ctx.fillText(lab,x+pad,mid+1);const lw=ctx.measureText(lab).width;
     ctx.textAlign="right";const maxP=w-pad*2-lw-u*.3;
-    const ps=fit(ctx,pr,"900 {s}px Archivo",Math.round(rh*.62),maxP*(sem?.62:1),10);ctx.font="900 "+ps+"px Archivo";ctx.fillStyle="#D7141E";ctx.fillText(pr,x+w-pad,mid+2);
+    const ps=fit(ctx,pr,"900 {s}px Archivo",Math.round(rh*.72),maxP*(sem?.62:1),10);ctx.font="900 "+ps+"px Archivo";ctx.fillStyle="#D7141E";ctx.fillText(pr,x+w-pad,mid+2);
     if(sem){const pw=ctx.measureText(pr).width;const ss=fit(ctx,sem,"800 {s}px Archivo",Math.round(rh*.3),maxP-pw-6,9);ctx.font="800 "+ss+"px Archivo";ctx.fillStyle="#5A1300";ctx.fillText(sem,x+w-pad-pw-4,mid+2)}
   });
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
