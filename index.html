@@ -91,6 +91,7 @@ button,input,select{font-family:inherit}
 .lotebtn{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:30px;height:30px;border-radius:999px;border:1.5px solid var(--brand);background:var(--surface);color:var(--brand);font:900 20px/1 var(--font-body);cursor:pointer;display:grid;place-items:center;padding:0}
 .lotebtn:hover{background:var(--brand);color:var(--brand-fg)}
 .lotecel{white-space:nowrap;font-size:13px;line-height:1.5}.lotecel b{color:var(--brand)}.lotemais{padding:4px 10px;font-size:12px;margin-top:2px}
+.lotemsg{margin:0;font:700 14px var(--font-body);color:var(--ok)}.lotemsg.err{color:var(--brand)}.lotemsg:empty{display:none}
 .lotetag{display:inline-block;white-space:nowrap;margin-top:4px;background:#FFC81E;color:#5A1300;font:800 11px var(--font-body);border-radius:6px;padding:2px 6px}
 .dlg{border:0;border-radius:18px;padding:0;width:min(440px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.35);color:var(--fg);background:var(--surface)}
 .ghpassos{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.4}.ghcampo{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}.ghcampo input{font:600 15px var(--font-body);padding:10px;border:1px solid var(--line);border-radius:9px;width:100%;box-sizing:border-box}
@@ -203,7 +204,8 @@ tr.inativo td{opacity:.45}
       <label for="lotePreco"><span id="lotePrecoLab">Preço com desconto (R$/kg)</span><input id="lotePreco" inputmode="decimal" placeholder="0,00"></label>
       <button class="primary" type="button" id="loteAdd">+ Adicionar lote</button>
     </div>
-    <p class="hint">Cada lote aparece no jornalzinho como OPORTUNIDADE até a data de validade e depois some sozinho.</p>
+    <p class="lotemsg" id="loteMsg" role="status"></p>
+<p class="hint">Cada lote aparece no jornalzinho como OPORTUNIDADE até a data de validade e depois some sozinho.</p>
   </div>
   <div class="dfoot"><button class="btn" type="button" id="loteFechar">Pronto</button></div>
 </dialog>
@@ -1009,8 +1011,8 @@ $("ghSalvar").onclick=async()=>{const t=$("ghToken").value.trim();if(!t){$("ghMs
 $("ghTirar").onclick=()=>{ghToken="";try{localStorage.removeItem("ghToken")}catch(e){}$("ghDlg").close();atualizaAcessoLotes();renderList();renderTable(true)};
 $("ghFechar").onclick=()=>$("ghDlg").close();$("lotesAcesso").onclick=abrirAcessoLotes;
 function atualizaAcessoLotes(){const b=$("lotesAcessoBox");if(!b)return;b.hidden=!(STATIC&&chaveSite);$("lotesAcesso").textContent=ghToken?"Cadastro de lotes: liberado neste aparelho":"Liberar cadastro de lotes neste aparelho"}
-function abrirLotes(p){loteP=p.id;$("loteProd").textContent=(p.titulo||p.nome)+" · SKU "+p.sku+" · 1 cx "+brl(p.cx1!=null?p.cx1:p.tabela)+"/kg";$("loteImg").src=imgUrl(p)||"";$("loteVal").value="";$("lotePreco").value="";renderLotes();$("loteDlg").showModal()}
-$("loteAdd").onclick=()=>{const p=produtos.find(q=>q.id===loteP);if(!p)return;const val=$("loteVal").value;const pr=Number(String($("lotePreco").value).replace(/\./g,"").replace(",","."));
+function abrirLotes(p){loteP=p.id;$("loteMsg").textContent="";$("loteProd").textContent=(p.titulo||p.nome)+" · SKU "+p.sku+" · 1 cx "+brl(p.cx1!=null?p.cx1:p.tabela)+"/kg";$("loteImg").src=imgUrl(p)||"";$("loteVal").value="";$("lotePreco").value="";renderLotes();$("loteDlg").showModal()}
+$("loteAdd").onclick=()=>{const p=produtos.find(q=>q.id===loteP);if(!p)return;const val=$("loteVal").value;const pv=String($("lotePreco").value).replace(/[^\d,.]/g,"");const pr=Number(pv.includes(",")?pv.replace(/\./g,"").replace(",","."):pv);
   if(!val||!(pr>0)){setStatus("Informe a data de validade e o preço do lote.",true);return}
   gravarLotes(p,[...(p.lotes||[]),{validade:val,preco:Math.round(pr*100)/100}]);$("loteVal").value="";$("lotePreco").value=""};
 $("loteFechar").onclick=()=>$("loteDlg").close();
@@ -1161,7 +1163,7 @@ $("novo").onclick=async()=>{
   try{await ref.set({sku:"",nome:"",titulo:"NOVO PRODUTO",categoria:CATS[0],tabela:null,cx1:null,cx2:null,extraQtd:null,extraPreco:null,img:"",ativo:true,ordem:Date.now()});saved("Produto criado. Preencha a linha.")}catch(e){setStatus("Não foi possível criar o produto.",true)}
 };
 
-function setStatus(m,err){const s=$("status");s.textContent=m||"";s.className="status"+(err?" err":"")}
+function setStatus(m,err){const lm=$("loteMsg");if(lm&&$("loteDlg").open){lm.textContent=m||"";lm.className="lotemsg"+(err?" err":"")}const s=$("status");s.textContent=m||"";s.className="status"+(err?" err":"")}
 function applyCfg(){}
 
 /* ---------- Senha (site aberto) ---------- */
