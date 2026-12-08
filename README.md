@@ -15,6 +15,11 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 - **ST na arte:** caixinha "Preço com ST", junto das caixinhas de prazo, desmarcada por padrão. Marcada: cada caixinha de quantidade mostra os dois preços, S/ ST e C/ ST (lado a lado quando cabe, senão um embaixo do outro). Os outros prazos marcados também saem com os dois preços.
 - **ST na tabela:** coluna com o % de ST de cada produto e escolha entre "Sem e com ST", "Sem ST" ou "Com ST".
 
+## Preço da unidade e marcas sem prazo
+
+- Produtos com gramagem no nome (180g, 400g, 215g...) mostram o preço da unidade = preço do kg × gramas ÷ 1000 (lista `GRAMAS` no `index.html`, ou a gramagem lida do nome). Na arte sai com "UN"; na tabela há a escolha "Preço da unidade / Preço do kg".
+- Hans e Eder não mudam de preço com o prazo: vale o preço da tabela em qualquer prazo (`MARCAS_SEM_PRAZO`).
+
 ## ST (substituição tributária)
 
 Os preços dos dados são sem ST. Preço com ST = preço (no prazo escolhido) × (1 + %ST), arredondado em centavos. O % de ST de cada SKU fica na lista `ST_PCT` do `index.html` (relação de 08/12/2026). Se um produto tiver o campo `st` nos dados, ele vale mais que a lista.

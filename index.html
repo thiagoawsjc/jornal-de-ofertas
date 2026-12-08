@@ -222,6 +222,7 @@ tr.inativo td{opacity:.45}
     <div class="filters brandrow" id="marcaChipsT" role="group" aria-label="Filtrar por marca"></div>
     <div class="filters prazorow" id="prazoChips" role="group" aria-label="Prazo de pagamento"></div>
     <div class="filters prazorow" id="stChips" role="group" aria-label="Preço com ou sem ST"></div>
+    <div class="filters prazorow" id="unChips" role="group" aria-label="Preço por unidade ou por kg"></div>
     <div class="toolbar">
       <span class="hint" id="editHint"></span>
       <div style="display:flex;gap:8px;align-items:center"><span class="saved" id="savedMsg"></span><button class="btn" id="novo" type="button" hidden>Adicionar produto</button></div>
@@ -267,14 +268,29 @@ function imgUrl(p){return p.img||""}
 /* ---------- Prazos de pagamento ---------- */
 // Preços da planilha = 28 dias. 7 dias = 28 dias / 1,015; cada 7 dias a mais soma 0,5% sobre o preço de 7 dias.
 const PRAZOS=[7,14,21,28];const PRECO_CAMPOS=["tabela","cx1","cx2","extraPreco"];
-function noPrazo(v,d){if(v==null||v==="")return null;v=Number(v);if(d===28)return v;return Math.round(v/1.015*(1+0.005*(d-7)/7)*100)/100}
-function comPrazo(p,d){const o={...p};PRECO_CAMPOS.forEach(k=>o[k]=noPrazo(p[k],d));return o}
+// Hans e Eder (08/12, Thiago): o preço é o da tabela em qualquer prazo.
+const MARCAS_SEM_PRAZO=["Hans","Eder"];
+function fixoPrazo(p){return !!p&&MARCAS_SEM_PRAZO.includes(marcaDe(p))}
+function noPrazo(v,d,p){if(v==null||v==="")return null;v=Number(v);if(d===28||fixoPrazo(p))return v;return Math.round(v/1.015*(1+0.005*(d-7)/7)*100)/100}
+function comPrazo(p,d){const o={...p};PRECO_CAMPOS.forEach(k=>o[k]=noPrazo(p[k],d,p));return o}
+/* ---------- Preço da unidade (produtos com gramagem no nome) ---------- */
+// Os preços da planilha são por kg. Produto com gramagem (180g, 400g...) mostra também o preço da unidade = preço do kg × gramas / 1000.
+const GRAMAS={"39494":180,"39495":180,"39592":180,"44176":180,"44177":180,"990699":180,"39498":180,"995865":400,"32385":400,"32386":215,"32388":370,"39509":400,"39508":500,"39512":500,
+"40205":80,"995267":80,"995271":80,"998374":80,"39723":100};
+function gramasDe(p){if(!p)return null;if(p.gramas!=null&&p.gramas!==""&&isFinite(Number(p.gramas)))return Number(p.gramas)||null;
+  const m=/(\d+(?:[.,]\d+)?)\s*g\b/i.exec(p.titulo||"")||/(\d+(?:[.,]\d+)?)\s*g\b/i.exec(p.nome||"");if(m){const g=parseFloat(m[1].replace(",","."));if(g>0&&g<1000)return g}
+  const v=GRAMAS[String(p.sku||"")];return v||null}
+function porUn(v,p){const g=gramasDe(p);if(v==null||!g)return v;return Math.round(Number(v)*g/10)/100}
 // Arte: nenhum prazo marcado = preço da planilha sem falar de prazo. Marcados: o menor vai no preço grande, os outros numa linha menor.
 let prazosArte=store.get("prazosArte2",[]).filter(d=>PRAZOS.includes(d));
 function prazoPrincipal(){return prazosArte.length?Math.min(...prazosArte):null}
-function paraArte(p){const M=prazoPrincipal();let o=p;
-  if(M){o=comPrazo(p,M);o._prazo=M;const b=bestTier(p);o._extras=b?prazosArte.filter(d=>d!==M).sort((a,c)=>a-c).map(d=>d+" DIAS "+brl(noPrazo(b.v,d))+(stNaArte(p)?" / C/ ST "+brl(comST(noPrazo(b.v,d),p)):"")):[]}
-  if(stNaArte(p)){const pz=o._prazo,ex=o._extras,sem=o;o=aplicaST(o);o._sem=sem;if(pz)o._prazo=pz;if(ex)o._extras=ex}
+function paraArte(p){const M=prazoPrincipal();const g=gramasDe(p);const st=stNaArte(p);
+  const conv=comSt=>{const o={...p};PRECO_CAMPOS.forEach(k=>{let v=M?noPrazo(p[k],M,p):p[k];if(comSt)v=comST(v,p);o[k]=g?porUn(v,p):v});return o};
+  const o=conv(st);if(st){o._sem=conv(false);o._st=true}
+  o._extras=[];
+  if(M){o._prazo=M;const b=bestTier(p);
+    if(b&&!fixoPrazo(p))o._extras=prazosArte.filter(d=>d!==M).sort((a,c)=>a-c).map(d=>{const v=noPrazo(b.v,d,p);return d+" DIAS "+brl(porUn(v,p))+(st?" / C/ ST "+brl(porUn(comST(v,p),p)):"")})}
+  if(g)o.unidade="UN";
   return o}
 let prazoTab=store.get("prazoTab","todos");
 /* ---------- ST (substituição tributária) ---------- */
@@ -336,7 +352,7 @@ function renderList(){
     if(i>=0){const n=document.createElement("span");n.className="num";n.textContent=i+1;ph.appendChild(n)}
     const tx=document.createElement("span");
     const nm=document.createElement("span");nm.className="nm";nm.textContent=p.titulo||p.nome;nm.style.display="block";
-    const pr=document.createElement("span");pr.className="pr";const d=desc(p);const M=prazoPrincipal();pr.textContent="a partir de "+brl(M?noPrazo(best(p),M):best(p))+(M?" em "+M+" dias":"")+(stNaArte(p)?" (c/ ST "+brl(comST(M?noPrazo(best(p),M):best(p),p))+")":"")+(d>0?"  ·  -"+d+"%":"");pr.style.display="block";
+    const pr=document.createElement("span");pr.className="pr";const d=desc(p);const M=prazoPrincipal();const A=paraArte(p);pr.textContent="a partir de "+brl(best(A._sem||A))+(gramasDe(p)?" a unidade":"")+(M?" em "+M+" dias":"")+(A._st?" (c/ ST "+brl(best(A))+")":"")+(d>0?"  ·  -"+d+"%":"");pr.style.display="block";
     tx.append(nm,pr);b.append(ph,tx);
     b.onclick=()=>{const k=sel.indexOf(p.id);if(k>=0)sel.splice(k,1);else{if(sel.length>=MAX){setStatus("O story comporta até "+MAX+" produtos. Tire um antes de incluir outro.",true);return}sel.push(p.id)}store.set("sel",sel);renderList();draw()};
     box.appendChild(b);
@@ -373,6 +389,8 @@ const LOGOS={Marba:"logos/marba.png",Eder:"logos/eder.png",Hans:"logos/hans.png"
 function marcaDe(p){if(MARCAS.includes(p.marca))return p.marca;const n=((p.nome||"")+" "+(p.titulo||"")).toUpperCase();if(/EDER/.test(n))return "Eder";if(/HANS|TORRESMO/.test(n))return "Hans";if(/MARBA|MORT|ROYAL|PAULIC|SUPERIORE|JERKED|LINGUICA TIPO|PRESUNTO COZ|PEITO DE PERU/.test(n))return "Marba";return ""}
 let C=THEMES.mix;
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+// Linha dos outros prazos: tira itens do fim (e depois abrevia) até caber na largura
+function linhaExtras(ctx,arr,sep,font,size,maxW,min){const ops=[];for(let k=arr.length;k>0;k--)ops.push(arr.slice(0,k).join(sep));ops.push(arr[0].replace(" DIAS","D").replace(" / C/ ST "," · C/ST "));return cabe(ctx,ops,font,size,maxW,min)}
 function cabe(ctx,ops,font,size,maxW,min){for(const t of ops){const s=fit(ctx,t,font,size,maxW,min);ctx.font=font.replace("{s}",s);if(ctx.measureText(t).width<=maxW)return t}return ops[ops.length-1]}
 function fit(ctx,text,font,size,maxW,min){let s=size;do{ctx.font=font.replace("{s}",s);if(ctx.measureText(text).width<=maxW)break;s-=2}while(s>min);return s}
 function wrap(ctx,text,maxW,maxLines){const words=String(text).split(/\s+/);const lines=[];let cur="";for(const w of words){const t=cur?cur+" "+w:w;if(ctx.measureText(t).width<=maxW||!cur)cur=t;else{lines.push(cur);cur=w}}if(cur)lines.push(cur);if(lines.length>maxLines){const keep=lines.slice(0,maxLines);let last=keep[maxLines-1];while(last.length>1&&ctx.measureText(last+"…").width>maxW)last=last.slice(0,-1);keep[maxLines-1]=last+"…";return keep}return lines}
@@ -639,7 +657,7 @@ function cardVertical(ctx,p,img,x,y,w,h,T,borda){
   if(bt){
     if(pz){const t=cabe(ctx,curtoPrazo(p),"900 {s}px Archivo",Math.round(pillH*.7),w-P*2-8,Math.max(14,pillH*.45));ctx.fillStyle=T.price;ctx.textBaseline="middle";ctx.fillText(t,x+w/2,yPill+pillH/2+1)}
     pilhaPrecos(ctx,x+P,yPrice,w-P*2,pbH,fx,p.unidade||"",T);
-    if(extH){const t=ext.join("  ·  ");ctx.fillStyle="#4A4440";ctx.textAlign="center";ctx.textBaseline="alphabetic";fit(ctx,t,"800 {s}px Archivo",Math.round(u*.5),w-P*2,10);ctx.fillText(t,x+w/2,yPrice+pbH+u*.62)}
+    if(extH){const t=linhaExtras(ctx,ext,"  ·  ","800 {s}px Archivo",Math.round(u*.5),w-P*2,12);ctx.fillStyle="#4A4440";ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillText(t,x+w/2,yPrice+pbH+u*.62)}
   }
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
 }
@@ -661,7 +679,7 @@ function cardLinha(ctx,p,img,x,y,w,h,T){
   let cy=y+(h-blocoH)/2+ns*.85;
   ctx.fillStyle=T.name;ctx.font="900 "+ns+"px Archivo";lines.forEach(l=>{ctx.fillText(l,tx,cy);cy+=ns*1.04});
   if(bt&&bt.pz){const bl=cabe(ctx,curtoPrazo(p),"900 {s}px Archivo",labS,tw,Math.max(12,labS*.5));ctx.fillStyle=T.price;ctx.fillText(bl,tx,cy+labS*.35);cy+=labS*1.5}
-  if(outros.length){ctx.fillStyle="#6B6560";fit(ctx,outros.join("  ·  "),"700 {s}px Archivo",outS,tw,10);ctx.fillText(outros.join("  ·  "),tx,cy+outS*.3)}
+  if(outros.length){const t=linhaExtras(ctx,outros,"  ·  ","700 {s}px Archivo",outS,tw,12);ctx.fillStyle="#6B6560";ctx.fillText(t,tx,cy+outS*.3)}
   if(bt){const sh=duplo(fx)?ph:Math.min(ph,fx.length*Math.min(ph*.62,h*.4)+(fx.length-1)*10);pilhaPrecos(ctx,x+w-P-pw,y+(h-sh)/2,pw,sh,fx,p.unidade||"",T)}
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
 }
@@ -825,7 +843,7 @@ function card(ctx,p,img,x,y,w,h,T){
     const boxH=Math.max(k*u*1.1,Math.min(k*u*3+(k-1)*gp,y+h-P-cy-infoH-outH-u*.1));
     pilhaPrecos(ctx,tx,cy,tw,boxH,fx,p.unidade||"",T);cy+=boxH+u*.2;
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
-    if(outros.length){ctx.fillStyle="#6B6560";fit(ctx,outros.join("   ·   "),"700 {s}px Archivo",Math.round(u*.6),tw,10);ctx.fillText(outros.join("   ·   "),tx,cy+u*.55);cy+=outH}
+    if(outros.length){const t=linhaExtras(ctx,outros,"   ·   ","700 {s}px Archivo",Math.round(u*.6),tw,12);ctx.fillStyle="#6B6560";ctx.fillText(t,tx,cy+u*.55);cy+=outH}
     if(info.length){
       const is=u*.78;let ix2=tx;const colW=tw/info.length;
       [[p.infoCaixa,iconBox],[p.validadeProd,iconCal]].filter(a=>a[0]).forEach(([t,ic])=>{
@@ -891,16 +909,19 @@ function inp(p,field,kind,label){
   return i;
 }
 // Célula de preço: quem edita digita o preço de 28 dias SEM ST; os outros prazos e o preço com ST aparecem calculados embaixo.
+let unTab=store.get("unTab","un");if(!["un","kg"].includes(unTab))unTab="un";
+function unT(v,p){return unTab==="un"?porUn(v,p):v}
 function gradePreco(v,p,prazos,unico){
   const g=document.createElement("div");g.className="pz";const t=stDe(p);
+  const fixo=fixoPrazo(p)&&prazos.length>1;if(fixo)prazos=[28];const rot=d=>unico?"":fixo?"todos":d+"d";
   const modo=t==null?"sem":stTab;const sp=(txt,c)=>{const e=document.createElement("span");if(c)e.className=c;e.textContent=txt;return e};
   if(modo==="ambos"){g.classList.add("st2");
     g.append(sp("","cab"),sp("sem ST","cab"),sp("com ST","cab"));
-    prazos.forEach(d=>g.append(sp(unico?"":d+"d","rot"),sp(num(noPrazo(v,d))),sp(num(comST(noPrazo(v,d),p)),"cst")));
+    prazos.forEach(d=>g.append(sp(rot(d),"rot"),sp(num(unT(noPrazo(v,d,p),p))),sp(num(unT(comST(noPrazo(v,d,p),p),p)),"cst")));
     return g}
-  const val=d=>num(modo==="com"?comST(noPrazo(v,d),p):noPrazo(v,d));
+  const val=d=>num(unT(modo==="com"?comST(noPrazo(v,d,p),p):noPrazo(v,d,p),p));
   if(unico){const b=sp(val(prazos[0]),"um"+(modo==="com"?" cst":""));b.style.gridColumn="1 / -1";g.appendChild(b)}
-  else prazos.forEach(d=>g.append(sp(d+"d"),sp(val(d),modo==="com"?"cst":"")));
+  else prazos.forEach(d=>g.append(sp(rot(d)),sp(val(d),modo==="com"?"cst":"")));
   return g;
 }
 function precoCel(td,p,field,label){
@@ -923,6 +944,8 @@ function renderPrazoUI(){
   PRAZOS.forEach(d=>{const lb=document.createElement("label");const i=document.createElement("input");i.type="checkbox";i.checked=prazosArte.includes(d);
     i.onchange=()=>{prazosArte=PRAZOS.filter(x=>x===d?i.checked:prazosArte.includes(x));store.set("prazosArte2",prazosArte);renderPrazoUI();renderList();draw()};
     lb.append(i,document.createTextNode(d+" dias"));ck.appendChild(lb)});
+  const ub=$("unChips");ub.textContent="";const ul=document.createElement("span");ul.className="lbl";ul.textContent="Fatiados e pacotes:";ub.appendChild(ul);
+  [["un","Preço da unidade"],["kg","Preço do kg"]].forEach(([v,t])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t;b.setAttribute("aria-pressed",v===unTab);b.onclick=()=>{unTab=v;store.set("unTab",v);renderPrazoUI();renderTable(true)};ub.appendChild(b)});
   const sb=$("stChips");sb.textContent="";const sl=document.createElement("span");sl.className="lbl";sl.textContent="ST:";sb.appendChild(sl);
   [["ambos","Sem e com ST"],["sem","Sem ST"],["com","Com ST"]].forEach(([v,t])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t;b.setAttribute("aria-pressed",v===stTab);b.onclick=()=>{stTab=v;store.set("stTab",v);renderPrazoUI();renderTable(true)};sb.appendChild(b)});
   $("stArte").checked=stArte;
@@ -942,6 +965,8 @@ function row(p){
   cell(tr).textContent=p.sku;
   const nm=cell(tr);nm.style.minWidth="220px";nm.appendChild(inp(p,"titulo","txt","Nome"));
   if(p.nome&&p.nome!==p.titulo){const s=document.createElement("div");s.className="hint";s.style.paddingLeft="8px";s.textContent=p.nome;nm.appendChild(s)}
+  const gr=gramasDe(p),fx=fixoPrazo(p);if(gr||fx){const s=document.createElement("div");s.className="hint";s.style.paddingLeft="8px";s.style.fontWeight="700";
+    s.textContent=[gr?(unTab==="un"?"Preços da unidade de "+num(gr).replace(",00","")+"g":"Unidade de "+num(gr).replace(",00","")+"g"):"",fx?"Mesmo preço em qualquer prazo":""].filter(Boolean).join(" · ");nm.appendChild(s)}
   const mc=cell(tr,"cat");const ms=document.createElement("select");ms.id="marca-"+p.id;ms.disabled=!canEdit;ms.setAttribute("aria-label","Marca");["",...MARCAS].forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=m||"Outra";if(m===marcaDe(p))o.selected=true;ms.appendChild(o)});ms.onchange=()=>salvar(p,{marca:ms.value});mc.appendChild(ms);
   const cc=cell(tr,"cat");const cs=document.createElement("select");cs.id="cat-"+p.id;cs.disabled=!canEdit;cs.setAttribute("aria-label","Categoria");CATS.forEach(c=>{const o=document.createElement("option");o.textContent=c;if(c===p.categoria)o.selected=true;cs.appendChild(o)});cs.onchange=()=>salvar(p,{categoria:cs.value});cc.appendChild(cs);
   stCel(cell(tr,"n"),p);
