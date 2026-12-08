@@ -415,7 +415,7 @@ function logoContorno(ctx,img,x,y,w,h){
 function plural(n,s,p){return n+" "+(n===1?s:p)}
 function bestTier(p){
   const r=p.extraPreco!=null?{v:p.extraPreco,lab:"ACIMA DE "+plural(p.extraQtd||2,"CAIXA","CAIXAS")}:p.cx2!=null?{v:p.cx2,lab:"A PARTIR DE 2 CAIXAS"}:p.cx1!=null?{v:p.cx1,lab:"A PARTIR DE 1 CAIXA"}:null;
-  if(r&&p._prazo)r.pz=p._prazo?"PAGAMENTO EM "+p._prazo+" DIAS":"";
+  // prazo de pagamento sai uma vez só, no cabeçalho da arte (pedido do Thiago 08/12), não em cada item
   return r;
 }
 function comPz(bt,lab){return bt.pz?lab+" · "+bt.pz:lab}
@@ -548,7 +548,7 @@ let layouts=store.get("layouts",null);if(!layouts||typeof layouts!=="object")lay
 function LAY(){return layouts[estilo]||(layouts[estilo]={})}
 let hits=[],selId=null,editOn=false;
 let CUR={lay:{},rec:true};
-const NOMES={megafone:"Megafone",faixa:"Texto de cima",titulo:"Título",selo:"Selo",produtos:"Produtos",contato:"Contato",validade:"Validade",rodape:"Barra Aproveite"};
+const NOMES={prazo:"Prazo de pagamento",megafone:"Megafone",faixa:"Texto de cima",titulo:"Título",selo:"Selo",produtos:"Produtos",contato:"Contato",validade:"Validade",rodape:"Barra Aproveite"};
 function nomeEl(id){return NOMES[id]||(id.startsWith("logo-")?"Logo "+id.slice(5):id)}
 function el(ctx,id,box,fn){
   if(CUR.dry)return;
@@ -716,6 +716,9 @@ function renderArte(ctx,est,A,tx,lay,rec){
     if(est==="classico"||est==="destaque")return linhaLogos(ctx,W,logos,cabecalhoLateral(ctx,W,T,tx),est==="destaque"?.8:1);
     return linhaLogos(ctx,W,logos,cabecalhoCentro(ctx,W,T,tx),est==="lista"?.72:.85)};
   CUR.dry=true;ctx.save();areaTop=cab();ctx.restore();CUR.dry=false;
+  // prazo de pagamento: uma faixa só, logo acima dos produtos
+  const MP=prazoPrincipal();let pzBox=null;
+  if(MP&&n){const t="PAGAMENTO EM "+MP+" DIAS";ctx.font="900 46px Archivo";const tw=Math.min(W-120,ctx.measureText(t).width+70);pzBox={x:(W-tw)/2,y:areaTop+4,w:tw,h:64,t};areaTop+=82}
   // produtos
   el(ctx,"produtos",{x:20,y:areaTop,w:W-40,h:areaBot-areaTop},()=>{
     if(!n){vazio(ctx,W,areaTop,areaBot,clara);return}
@@ -741,6 +744,9 @@ function renderArte(ctx,est,A,tx,lay,rec){
   });
   rodapeArte(ctx,W,barY,barH,T);
   ctx.save();cab();ctx.restore();
+  if(pzBox)el(ctx,"prazo",pzBox,()=>{const b=pzBox;ctx.save();ctx.shadowColor="rgba(0,0,0,.3)";ctx.shadowBlur=14;ctx.shadowOffsetY=5;ctx.fillStyle=T.pill;rr(ctx,b.x,b.y,b.w,b.h,b.h/2);ctx.fill();ctx.restore();
+    ctx.lineWidth=5;ctx.strokeStyle=T.price;rr(ctx,b.x+2.5,b.y+2.5,b.w-5,b.h-5,b.h/2-2);ctx.stroke();
+    ctx.fillStyle=T.price;ctx.textAlign="center";ctx.textBaseline="middle";fit(ctx,b.t,"900 {s}px Archivo",46,b.w-50,20);ctx.fillText(b.t,W/2,b.y+b.h/2+2);ctx.textAlign="left";ctx.textBaseline="alphabetic"});
   ctx.textAlign="center";ctx.textBaseline="alphabetic";
   if(tx.val)el(ctx,"validade",{x:50,y:valY-28,w:W-100,h:38},()=>{ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillStyle=clara?"#3A2A26":"#FFFFFF";fit(ctx,tx.val,"600 {s}px Archivo",28,W-100,16);ctx.fillText(tx.val,W/2,valY)});
   if(tx.rod)el(ctx,"contato",{x:50,y:rodY-40,w:W-100,h:52},()=>{ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillStyle=clara?T.foot:"#FFD21F";fit(ctx,tx.rod,"900 {s}px Archivo",42,W-100,22);ctx.fillText(tx.rod,W/2,rodY)});
@@ -951,7 +957,7 @@ function renderPrazoUI(){
   $("stArte").checked=stArte;
   $("stArte").onchange=e=>{stArte=e.target.checked;store.set("stArte",stArte);renderPrazoUI();renderList();draw()};
   const M=prazoPrincipal();
-  const txtPz=!M?"Nenhum prazo marcado: sai o preço da planilha (28 dias), sem falar de prazo.":prazosArte.length===1?"A arte mostra o preço para pagamento em "+M+" dias.":"O preço grande é o de "+M+" dias. Os outros prazos marcados aparecem numa linha menor embaixo.";
+  const txtPz=!M?"Nenhum prazo marcado: sai o preço da planilha (28 dias), sem falar de prazo.":prazosArte.length===1?"A arte mostra o preço para pagamento em "+M+" dias, com \"PAGAMENTO EM "+M+" DIAS\" uma vez no topo.":"O preço grande é o de "+M+" dias (escrito uma vez no topo). Os outros prazos marcados aparecem numa linha menor embaixo de cada item.";
   $("prazosHint").textContent=txtPz+(stArte?" Preços com o ST de cada produto já somado (escrito PREÇO COM ST).":" Preços sem ST.");
 }
 function row(p){
