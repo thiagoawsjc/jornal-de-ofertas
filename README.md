@@ -21,7 +21,7 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 - Ficam no campo `lotes` do produto: `[{"validade":"AAAA-MM-DD","preco":9.49}]`.
 - Na arte, o produto com lote ativo ganha a faixa "OPORTUNIDADE · VALIDADE CURTA" embaixo dos preços, com até 2 lotes (o de validade mais próxima primeiro). Caixinha "Oportunidades (lotes)" liga ou desliga, marcada por padrão.
 - O lote some sozinho depois da data de validade. O preço do lote não muda com o prazo; com ST marcado sai com ST; produto com gramagem mostra o preço da unidade.
-- No site dos vendedores (somente consulta) os lotes aparecem quando os dados criptografados forem regravados.
+- **Cadastro direto no site:** quem cadastra toca em "Liberar cadastro de lotes neste aparelho" e cola uma chave do GitHub (fine-grained, só o repositório `jornal-de-ofertas`, permissão Contents: Read and write). A chave fica só naquele navegador. Daí o + aparece e cada lote é gravado em `dados/lotes.enc.json`, criptografado com a mesma senha dos preços (mesmo salt). Todos que abrem o site com a senha veem os lotes em 1 a 2 minutos. Lotes vencidos saem do arquivo na gravação seguinte.
 
 ## Preço da unidade e marcas sem prazo
 

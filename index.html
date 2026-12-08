@@ -93,6 +93,7 @@ button,input,select{font-family:inherit}
 .lotecel{white-space:nowrap;font-size:13px;line-height:1.5}.lotecel b{color:var(--brand)}.lotemais{padding:4px 10px;font-size:12px;margin-top:2px}
 .lotetag{display:inline-block;white-space:nowrap;margin-top:4px;background:#FFC81E;color:#5A1300;font:800 11px var(--font-body);border-radius:6px;padding:2px 6px}
 .dlg{border:0;border-radius:18px;padding:0;width:min(440px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.35);color:var(--fg);background:var(--surface)}
+.ghpassos{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.4}.ghcampo{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}.ghcampo input{font:600 15px var(--font-body);padding:10px;border:1px solid var(--line);border-radius:9px;width:100%;box-sizing:border-box}
 .dlg::backdrop{background:rgba(30,15,10,.45)}
 .dlg .dhead{display:flex;gap:12px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
 .dlg .dhead img{width:56px;height:56px;object-fit:contain;border-radius:10px;background:var(--bg)}
@@ -177,6 +178,22 @@ tr.inativo td{opacity:.45}
     <p class="lockerr" id="lockErr" role="alert"></p>
   </form>
 </div>
+<dialog class="dlg" id="ghDlg" aria-labelledby="ghTit">
+<div class="dhead"><div><h2 id="ghTit">Cadastro de lotes neste aparelho</h2><p class="dsub">Só para quem cadastra os lotes. Os vendedores não precisam fazer isto.</p></div></div>
+<div class="dbody">
+  <ol class="ghpassos">
+    <li>No computador ou celular, entre no GitHub com a conta dona do site.</li>
+    <li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
+    <li>Dê um nome (ex.: Lotes do jornal) e escolha a validade (ex.: 1 ano).</li>
+    <li>Em “Repository access” escolha “Only select repositories” e marque <b>jornal-de-ofertas</b>. Em “Permissions”, “Contents”: <b>Read and write</b>.</li>
+    <li>Clique em “Generate token”, copie a chave e cole aqui.</li>
+  </ol>
+  <label class="ghcampo" for="ghToken">Chave do GitHub<input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+  <p class="hint" id="ghMsg" role="status"></p>
+  <p class="hint">A chave fica guardada só neste navegador e só serve para gravar neste site. Os lotes ficam protegidos pela mesma senha dos preços.</p>
+</div>
+<div class="dfoot" style="gap:8px"><button class="btn" type="button" id="ghTirar" hidden>Tirar a chave deste aparelho</button><button class="btn" type="button" id="ghFechar">Fechar</button><button class="primary" type="button" id="ghSalvar">Salvar chave</button></div>
+</dialog>
 <dialog class="dlg" id="loteDlg" aria-labelledby="loteTit">
   <div class="dhead"><img id="loteImg" alt=""><div><h2 id="loteTit">Lotes com desconto</h2><p class="dsub" id="loteProd"></p></div></div>
   <div class="dbody">
@@ -202,6 +219,7 @@ tr.inativo td{opacity:.45}
     </div>
   </header>
   <p class="status" id="status">Carregando produtos…</p>
+  <p id="lotesAcessoBox" hidden><button class="esquecer" id="lotesAcesso" type="button">Liberar cadastro de lotes neste aparelho</button></p>
   <p id="esquecerBox" hidden><button class="esquecer" id="esquecer" type="button">Esquecer a senha neste aparelho</button></p>
 
   <section id="viewStory" role="tabpanel" aria-labelledby="tabStory">
@@ -409,7 +427,7 @@ function renderList(){
     b.append(ph,tx);
     b.onclick=()=>{const k=sel.indexOf(p.id);if(k>=0)sel.splice(k,1);else{if(sel.length>=MAX){setStatus("O story comporta até "+MAX+" produtos. Tire um antes de incluir outro.",true);return}sel.push(p.id)}store.set("sel",sel);renderList();draw()};
     const wr=document.createElement("div");wr.className="pwrap";wr.appendChild(b);
-    if(canEdit){const lb=document.createElement("button");lb.type="button";lb.className="lotebtn";lb.textContent="+";lb.title="Lotes com desconto";lb.setAttribute("aria-label","Adicionar lote com desconto de "+(p.titulo||p.nome));lb.onclick=()=>abrirLotes(p);wr.appendChild(lb)}
+    if(podeLotes()){const lb=document.createElement("button");lb.type="button";lb.className="lotebtn";lb.textContent="+";lb.title="Lotes com desconto";lb.setAttribute("aria-label","Adicionar lote com desconto de "+(p.titulo||p.nome));lb.onclick=()=>abrirLotes(p);wr.appendChild(lb)}
     box.appendChild(wr);
   });
   const n=selected().length;$("selCount").textContent=n?n+" de "+MAX+" selecionados (na ordem em que aparecem no story)":"Nenhum produto selecionado";
@@ -955,7 +973,42 @@ function renderLotes(){const p=produtos.find(q=>q.id===loteP);if(!p)return;const
     const x=document.createElement("button");x.type="button";x.className="x";x.textContent="Remover";x.onclick=()=>gravarLotes(p,(p.lotes||[]).filter(k=>k!==l));
     it.append(v,pc,x);box.appendChild(it)});
 }
-function gravarLotes(p,lotes){p.lotes=lotes;renderLotes();renderList();renderTable(true);draw();salvar(p,{lotes})}
+/* Lotes gravados direto no site (GitHub Pages): arquivo dados/lotes.enc.json, criptografado com a mesma senha dos preços.
+   Quem cadastra cola uma chave do GitHub (só deste repositório, permissão Contents) uma vez no aparelho; ela fica só no navegador. */
+const GH_REPO="thiagoawsjc/jornal-de-ofertas",LOTES_ARQ="dados/lotes.enc.json";
+let chaveSite=null,encBase=null,ghToken=store.get("ghToken","");
+function podeLotes(){return canEdit||(STATIC&&!!ghToken&&!!chaveSite)}
+async function lerLotesSite(){
+  try{const r=await fetch(LOTES_ARQ+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const enc=await r.json();const j=await abrir(chaveSite,enc);const m=j.lotes||{};
+    produtos.forEach(p=>{const l=m[String(p.sku||p.id)];if(l)p.lotes=l})}catch(e){}
+}
+async function gh(path,opt){const r=await fetch("https://api.github.com/repos/"+GH_REPO+path,{...opt,headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+ghToken,...(opt&&opt.headers||{})}});return r}
+let filaLotes=Promise.resolve();
+function salvarLotesSite(){filaLotes=filaLotes.then(async()=>{
+  setStatus("Salvando lotes no site…");
+  const h=hojeISO();const m={};produtos.forEach(p=>{const l=(p.lotes||[]).filter(x=>x.validade>=h);if(l.length)m[String(p.sku||p.id)]=l});
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},chaveSite,new TextEncoder().encode(JSON.stringify({atualizado:new Date().toISOString(),lotes:m})));
+  const conteudo=JSON.stringify({...encBase,iv:b64e(iv),data:b64e(ct)});
+  for(let t=0;t<2;t++){
+    const g=await gh("/contents/"+LOTES_ARQ+"?ref=main");const sha=g.ok?(await g.json()).sha:undefined;
+    if(!g.ok&&g.status!==404){setStatus(g.status===401||g.status===403?"A chave do GitHub não foi aceita. Cole a chave de novo em “Cadastro de lotes”.":"Não foi possível salvar os lotes agora. Tente de novo.",true);return}
+    const r=await gh("/contents/"+LOTES_ARQ,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Lotes com desconto (cadastro pelo site)",content:btoa(conteudo),branch:"main",...(sha?{sha}:{})})});
+    if(r.ok){setStatus("Lotes salvos. Os vendedores veem em 1 a 2 minutos.");return}
+    if(r.status!==409&&r.status!==422){setStatus(r.status===401||r.status===403?"A chave do GitHub não tem permissão para gravar. Veja “Cadastro de lotes”.":"Não foi possível salvar os lotes agora. Tente de novo.",true);return}
+  }
+  setStatus("Não foi possível salvar os lotes agora. Tente de novo.",true);
+}).catch(()=>setStatus("Não foi possível salvar os lotes. Verifique a conexão.",true));return filaLotes}
+function gravarLotes(p,lotes){p.lotes=lotes;renderLotes();renderList();renderTable(true);draw();if(STATIC)salvarLotesSite();else salvar(p,{lotes})}
+// Janela para colar a chave do GitHub
+function abrirAcessoLotes(){$("ghToken").value="";$("ghMsg").textContent=ghToken?"Cadastro de lotes liberado neste aparelho.":"";$("ghTirar").hidden=!ghToken;$("ghDlg").showModal()}
+$("ghSalvar").onclick=async()=>{const t=$("ghToken").value.trim();if(!t){$("ghMsg").textContent="Cole a chave.";return}
+  $("ghMsg").textContent="Conferindo…";const old=ghToken;ghToken=t;
+  try{const r=await gh("");const j=r.ok?await r.json():null;if(!j||!(j.permissions&&j.permissions.push)){ghToken=old;$("ghMsg").textContent="Essa chave não tem permissão de gravar neste site. Confira o passo 4.";return}}catch(e){ghToken=old;$("ghMsg").textContent="Não consegui conferir a chave. Verifique a conexão.";return}
+  store.set("ghToken",ghToken);$("ghDlg").close();atualizaAcessoLotes();renderList();renderTable(true);setStatus("Cadastro de lotes liberado neste aparelho. Use o + de cada produto.")};
+$("ghTirar").onclick=()=>{ghToken="";try{localStorage.removeItem("ghToken")}catch(e){}$("ghDlg").close();atualizaAcessoLotes();renderList();renderTable(true)};
+$("ghFechar").onclick=()=>$("ghDlg").close();$("lotesAcesso").onclick=abrirAcessoLotes;
+function atualizaAcessoLotes(){const b=$("lotesAcessoBox");if(!b)return;b.hidden=!(STATIC&&chaveSite);$("lotesAcesso").textContent=ghToken?"Cadastro de lotes: liberado neste aparelho":"Liberar cadastro de lotes neste aparelho"}
 function abrirLotes(p){loteP=p.id;$("loteProd").textContent=(p.titulo||p.nome)+" · SKU "+p.sku+" · 1 cx "+brl(p.cx1!=null?p.cx1:p.tabela)+"/kg";$("loteImg").src=imgUrl(p)||"";$("loteVal").value="";$("lotePreco").value="";renderLotes();$("loteDlg").showModal()}
 $("loteAdd").onclick=()=>{const p=produtos.find(q=>q.id===loteP);if(!p)return;const val=$("loteVal").value;const pr=Number(String($("lotePreco").value).replace(/\./g,"").replace(",","."));
   if(!val||!(pr>0)){setStatus("Informe a data de validade e o preço do lote.",true);return}
@@ -1094,7 +1147,7 @@ function row(p){
   const vc=cell(tr);vc.style.minWidth="130px";const vi=inp(p,"validadeProd","txt","Validade do produto");vi.placeholder="Ex.: Data longa";vc.appendChild(vi);
   const lc=cell(tr);lc.style.minWidth="150px";const la=lotesAtivos(p);
   la.forEach(l=>{const d=document.createElement("div");d.className="lotecel";d.innerHTML="<span>Val. "+dataBR(l.validade)+"</span> <b>"+brl(unT(Number(l.preco),p))+"</b>";lc.appendChild(d)});
-  if(canEdit){const b=document.createElement("button");b.type="button";b.className="btn lotemais";b.textContent=la.length?"+ / editar":"+ Lote";b.setAttribute("aria-label","Lotes com desconto de "+(p.titulo||p.nome));b.onclick=()=>abrirLotes(p);lc.appendChild(b)}
+  if(podeLotes()){const b=document.createElement("button");b.type="button";b.className="btn lotemais";b.textContent=la.length?"+ / editar":"+ Lote";b.setAttribute("aria-label","Lotes com desconto de "+(p.titulo||p.nome));b.onclick=()=>abrirLotes(p);lc.appendChild(b)}
   else if(!la.length)lc.textContent="—";
   const at=cell(tr);const ck=document.createElement("input");ck.type="checkbox";ck.id="ativo-"+p.id;ck.checked=p.ativo!==false;ck.disabled=!canEdit;ck.style.width="auto";ck.setAttribute("aria-label","Disponível para o story");ck.onchange=()=>salvar(p,{ativo:ck.checked});at.appendChild(ck);
   const ac=cell(tr);
@@ -1114,13 +1167,13 @@ function applyCfg(){}
 /* ---------- Senha (site aberto) ---------- */
 const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const b64e=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
-async function chaveDaSenha(senha,enc){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(senha),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64d(enc.salt),iterations:enc.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["decrypt"])}
-async function abrir(key,enc){const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(enc.iv)},key,b64d(enc.data));return JSON.parse(new TextDecoder().decode(pt))}
+async function chaveDaSenha(senha,enc){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(senha),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64d(enc.salt),iterations:enc.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"])}
+async function abrir(key,enc){chaveSite=key;encBase={v:enc.v,iter:enc.iter,salt:enc.salt};const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(enc.iv)},key,b64d(enc.data));return JSON.parse(new TextDecoder().decode(pt))}
 function mostrarEsquecer(){$("esquecerBox").hidden=false;$("esquecer").onclick=()=>{try{localStorage.removeItem("chave")}catch(e){}location.reload()}}
 async function desbloquear(enc){
   // senha memorizada: guarda só a chave derivada (vale enquanto o arquivo usar o mesmo salt)
   const salva=store.get("chave",null);
-  if(salva&&salva.salt===enc.salt){try{const k=await crypto.subtle.importKey("raw",b64d(salva.k),"AES-GCM",false,["decrypt"]);const j=await abrir(k,enc);mostrarEsquecer();return j}catch(e){try{localStorage.removeItem("chave")}catch(_){}}}
+  if(salva&&salva.salt===enc.salt){try{const k=await crypto.subtle.importKey("raw",b64d(salva.k),"AES-GCM",false,["encrypt","decrypt"]);const j=await abrir(k,enc);mostrarEsquecer();return j}catch(e){try{localStorage.removeItem("chave")}catch(_){}}}
   window.scrollTo(0,0);$("lock").hidden=false;$("lock").scrollTop=0;setTimeout(()=>{$("senha").focus({preventScroll:true});window.scrollTo(0,0)},50);
   return new Promise(res=>{$("lockForm").onsubmit=async ev=>{ev.preventDefault();$("lockErr").textContent="";$("entrar").disabled=true;$("entrar").textContent="Verificando…";
     try{const k=await chaveDaSenha($("senha").value,enc);const j=await abrir(k,enc);
@@ -1145,6 +1198,7 @@ renderPrazoUI();renderChips();renderList();fillFields();draw();
       if(j.config){cfg={...cfg,...j.config};applyCfg()}
       setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
     }catch(e){setStatus("Não foi possível carregar os produtos. Verifique a conexão e recarregue a página.",true)}
+    await lerLotesSite();atualizaAcessoLotes();
     fillFields();renderChips();renderList();renderTable();draw();return}
   if(!c||!c.use){setStatus("Abra esta página no Claude para carregar os produtos.",true);renderTable();return}
   const [d,u,a,dl]=await Promise.all([c.use("db"),c.use("user"),c.use("assets"),c.use("downloads")]);
