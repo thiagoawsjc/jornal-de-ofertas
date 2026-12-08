@@ -15,6 +15,14 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 - **ST na arte:** caixinha "Preço com ST", junto das caixinhas de prazo, desmarcada por padrão. Marcada: cada caixinha de quantidade mostra os dois preços, S/ ST e C/ ST (lado a lado quando cabe, senão um embaixo do outro). Os outros prazos marcados também saem com os dois preços.
 - **ST na tabela:** coluna com o % de ST de cada produto e escolha entre "Sem e com ST", "Sem ST" ou "Com ST".
 
+## Lotes com desconto (oportunidades)
+
+- Na página do Claude (quem pode editar), cada produto da lista do story tem um botão **+** e a tabela tem a coluna "Oportunidade (lotes)". O + abre uma janela para cadastrar lotes: data de validade e preço com desconto (R$/kg, sem ST, como a planilha). Vários lotes por produto; dá para remover.
+- Ficam no campo `lotes` do produto: `[{"validade":"AAAA-MM-DD","preco":9.49}]`.
+- Na arte, o produto com lote ativo ganha a faixa "OPORTUNIDADE · VALIDADE CURTA" embaixo dos preços, com até 2 lotes (o de validade mais próxima primeiro). Caixinha "Oportunidades (lotes)" liga ou desliga, marcada por padrão.
+- O lote some sozinho depois da data de validade. O preço do lote não muda com o prazo; com ST marcado sai com ST; produto com gramagem mostra o preço da unidade.
+- No site dos vendedores (somente consulta) os lotes aparecem quando os dados criptografados forem regravados.
+
 ## Preço da unidade e marcas sem prazo
 
 - Produtos com gramagem no nome (180g, 400g, 215g...) mostram o preço da unidade = preço do kg × gramas ÷ 1000 (lista `GRAMAS` no `index.html`, ou a gramagem lida do nome). Na arte sai com "UN"; na tabela há a escolha "Preço da unidade / Preço do kg".
