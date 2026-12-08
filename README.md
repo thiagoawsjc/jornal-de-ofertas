@@ -12,7 +12,7 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 - **Preços na arte:** cada degrau de caixas (1 cx, 2 cx ou +, acima de N cx) aparece numa linha, um embaixo do outro, todos do mesmo tamanho. O mais em conta fica em amarelo com borda e preço em vermelho. Quando a planilha não traz o preço de 1 caixa, a linha "1 CX" usa o preço de tabela (o preço de tabela é o de 1 caixa).
 - **Prazo na arte:** caixinhas 7/14/21/28 dias no story. Nenhuma marcada = preço da planilha, sem falar de prazo. Marcadas: os preços saem no menor prazo marcado (com "PAGAMENTO EM N DIAS" acima); os outros prazos do preço mais em conta saem numa linha menor.
 
-- **ST na arte:** caixinha "Preço com ST", junto das caixinhas de prazo, desmarcada por padrão. Marcada: os preços da arte já saem com o ST de cada produto somado, com "PREÇO COM ST" escrito acima dos preços.
+- **ST na arte:** caixinha "Preço com ST", junto das caixinhas de prazo, desmarcada por padrão. Marcada: cada caixinha de quantidade mostra os dois preços, S/ ST e C/ ST (lado a lado quando cabe, senão um embaixo do outro). Os outros prazos marcados também saem com os dois preços.
 - **ST na tabela:** coluna com o % de ST de cada produto e escolha entre "Sem e com ST", "Sem ST" ou "Com ST".
 
 ## ST (substituição tributária)
