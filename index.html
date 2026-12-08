@@ -460,15 +460,17 @@ function faixasArte(p){
   if(t.length){const m=Math.min(...t.map(a=>a.v));for(let i=t.length-1;i>=0;i--)if(t[i].v===m){t[i].best=true;break}}
   return t;
 }
+// Rótulo da quantidade em 2 linhas quando a caixinha tem altura ("ACIMA DE" / "6 CX"), para sobrar largura para o preço
+function quebraQ(ctx,q,qS,rh){const p=q.split(" ");if(p.length<3||qS*2.2>rh*.86)return [q];let best=[q],bw=ctx.measureText(q).width;for(let i=1;i<p.length;i++){const a=p.slice(0,i).join(" "),b=p.slice(i).join(" ");const w=Math.max(ctx.measureText(a).width,ctx.measureText(b).width);if(w<bw){bw=w;best=[a,b]}}return best}
 function pilhaPrecos(ctx,x,y,w,h,list,unidade,T){
   const k=list.length;if(!k)return;
   const dual=duplo(list);
-  const gap=Math.min(14,h*.05);const rh=(h-gap*(k-1))/k;
+  const gap=Math.min(10,h*.035);const rh=(h-gap*(k-1))/k;
   const TAG=["S/ ST","C/ ST"];
   // Monta as medidas para um modo: "um" (só um preço), "empilhado" (sem ST em cima, com ST embaixo) ou "lado" (sem ST e com ST lado a lado)
   const medir=modo=>{
-    const pad=rh*(modo==="empilhado"?.14:.2),lh=modo==="empilhado"?rh*.44:rh;
-    const qS=modo==="empilhado"?rh*.24:rh*(modo==="lado"?.34:.4),big=lh*(modo==="empilhado"?.8:modo==="lado"?.62:.74),rsS=big*(modo==="um"?.42:.36),cS=big*.46,uS=unidade?big*.3:0,tS=big*.42;
+    const pad=rh*(modo==="empilhado"?.1:.14),lh=modo==="empilhado"?rh*.47:rh;
+    const qS=modo==="empilhado"?rh*.22:rh*(modo==="lado"?.28:.3),big=lh*(modo==="empilhado"?.88:modo==="lado"?.7:.8),rsS=big*(modo==="um"?.42:.36),cS=big*.46,uS=unidade?big*.3:0,tS=big*.42;
     const medP=v=>{const [int,cen]=Number(v).toFixed(2).split(".");
       ctx.font="900 "+rsS+"px Archivo";const wr=ctx.measureText("R$").width;
       ctx.font="900 "+big+"px Archivo";const wi=ctx.measureText(int).width;
@@ -476,9 +478,9 @@ function pilhaPrecos(ctx,x,y,w,h,list,unidade,T){
       let wu=0;if(unidade){ctx.font="800 "+uS+"px Archivo";wu=ctx.measureText(unidade).width}
       return {int,cen,wr,wi,wc,wu,wp:wr+6+wi+2+Math.max(wc,wu)}};
     ctx.font="900 "+tS+"px Archivo";const wt=modo==="um"?0:Math.max(...TAG.map(t=>ctx.measureText(t).width))+6;
-    const ms=list.map(it=>{ctx.font="900 "+qS+"px Archivo";const wq=ctx.measureText(it.q).width;
+    const ms=list.map(it=>{ctx.font="900 "+qS+"px Archivo";const ql=quebraQ(ctx,it.q,qS,rh);const wq=Math.max(...ql.map(l=>ctx.measureText(l).width));
       const ps=modo!=="um"&&it.v0!=null?[medP(it.v0),medP(it.v)]:[medP(it.v)];
-      const wp=ps.length<2?ps[0].wp:modo==="lado"?ps[0].wp+ps[1].wp+wt*2+pad*.9:Math.max(ps[0].wp,ps[1].wp)+wt;return {wq,ps,wp}});
+      const wp=ps.length<2?ps[0].wp:modo==="lado"?ps[0].wp+ps[1].wp+wt*2+pad*.9:Math.max(ps[0].wp,ps[1].wp)+wt;return {wq,ql,ps,wp}});
     const sc=Math.min(1,...ms.map(m=>(w-pad*2)/(m.wq+pad*1.2+m.wp)));
     return {modo,pad,qS,big,rsS,cS,uS,tS,wt,ms,sc,ef:big*sc};
   };
@@ -497,7 +499,8 @@ function pilhaPrecos(ctx,x,y,w,h,list,unidade,T){
     ctx.fillStyle=best?T.pill:"#F2EEE9";rr(ctx,x,ry,w,rh,rh*.2);ctx.fill();ctx.restore();
     ctx.lineWidth=Math.max(3,rh*(L.modo==="empilhado"?.04:.06));ctx.strokeStyle=best?T.price:T.name;rr(ctx,x+ctx.lineWidth/2,ry+ctx.lineWidth/2,w-ctx.lineWidth,rh-ctx.lineWidth,rh*.2);ctx.stroke();
     const mid=ry+rh/2;
-    ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillStyle=T.name;ctx.font="900 "+qS*sc+"px Archivo";ctx.fillText(it.q,x+pad,mid+2);
+    ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillStyle=T.name;ctx.font="900 "+qS*sc+"px Archivo";
+    m.ql.forEach((l,j)=>ctx.fillText(l,x+pad,mid+2+(j-(m.ql.length-1)/2)*qS*sc*1.05));
     const right=x+w-pad;const corST=best?T.price:T.name;
     if(m.ps.length>1&&L.modo==="empilhado"){
       const tx=right-m.wp*sc;
@@ -622,7 +625,7 @@ function cardVertical(ctx,p,img,x,y,w,h,T,borda){
   fundoCartao(ctx,x,y,w,h,24,borda);
   const P=Math.max(12,w*.05);const u=Math.min(w/8.2,h/11.5);
   const fx=faixasArte(p);const bt=fx.length?(bestTier(p)||{v:fx[0].v}):null;const pz=linhaPrazo(p);
-  const pbH=bt?fx.length*u*(duplo(fx)?2.05:1.3)+(fx.length-1)*Math.min(14,u*.2):0,pillH=bt&&pz?u*.7:0;const ext=p._extras||[];const extH=bt&&ext.length?u*.75:0;
+  const pbH=bt?fx.length*u*(duplo(fx)?1.8:1.5)+(fx.length-1)*Math.min(10,u*.15):0,pillH=bt&&pz?u*.7:0;const ext=p._extras||[];const extH=bt&&ext.length?u*.75:0;
   const nm=(p.titulo||p.nome||"").toUpperCase();
   ctx.textAlign="center";ctx.textBaseline="alphabetic";
   let ns=Math.round(u*.82),lines;for(;;){ctx.font="900 "+ns+"px Archivo";lines=wrap(ctx,nm,w-P*2,99);if(lines.length<=2||ns<=u*.58)break;ns-=2}
@@ -643,16 +646,16 @@ function cardVertical(ctx,p,img,x,y,w,h,T,borda){
 // Cartão deitado: foto à esquerda, nome no meio, preço à direita
 function cardLinha(ctx,p,img,x,y,w,h,T){
   fundoCartao(ctx,x,y,w,h,22);
-  const P=Math.max(10,h*.08);const iw=h-P*2;
-  if(img)contain(ctx,img,x+P,y+P,iw,iw);else semFoto(ctx,x+P,y+P,iw,iw);
-  selinhoDesc(ctx,p,x+P+iw*.16,y+P+iw*.16,iw*.17,T);
+  const P=Math.max(10,h*.08);const iw=Math.min(h-P*2,w*.24);
+  const iy=y+(h-iw)/2;if(img)contain(ctx,img,x+P,iy,iw,iw);else semFoto(ctx,x+P,iy,iw,iw);
+  selinhoDesc(ctx,p,x+P+iw*.16,iy+iw*.16,iw*.17,T);
   const fx=faixasArte(p);const bt=fx.length?(bestTier(p)||{v:fx[0].v}):null;const pw=Math.min(w*.38,380),ph=h-P*2;
   const tx=x+P+iw+P,tw=(bt?x+w-P-pw-P:x+w-P)-tx;
   const nm=(p.titulo||p.nome||"").toUpperCase();const outros=[...(p._extras||[])];
   const u=h/5.2;
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
   const labS=Math.round(u*.62),outS=Math.round(u*.5);const extraH=(bt&&bt.pz?labS*1.5:0)+(outros.length?outS*1.4:0);
-  let ns=Math.round(u*1.05),lines;for(;;){ctx.font="900 "+ns+"px Archivo";lines=wrap(ctx,nm,tw,99);if((lines.length<=3&&lines.every(l=>ctx.measureText(l).width<=tw)&&lines.length*ns*1.04+extraH<=h-P*2)||ns<=u*.45)break;ns-=2}
+  let ns=Math.round(u*1.05),lines;for(;;){ctx.font="900 "+ns+"px Archivo";lines=wrap(ctx,nm,tw,99);if((lines.length<=3&&lines.every(l=>ctx.measureText(l).width<=tw)&&lines.length*ns*1.04+extraH<=h-P*2)||ns<=u*.25)break;ns-=2}
   lines=wrap(ctx,nm,tw,3);
   const blocoH=lines.length*ns*1.04+(bt&&bt.pz?labS*1.5:0)+(outros.length?outS*1.4:0);
   let cy=y+(h-blocoH)/2+ns*.85;
@@ -666,7 +669,7 @@ function vazio(ctx,W,top,bot,escuro){ctx.fillStyle=escuro?"rgba(0,0,0,.06)":"rgb
 function gradeVertical(ctx,items,imgs,T,x0,top,wTot,hTot,borda,colsForce){
   const n=items.length;if(!n)return;
   const cols=colsForce||(n<=2?n:n<=4?2:3);const rows=Math.ceil(n/cols);const gap=20;
-  const cw=(wTot-gap*(cols-1))/cols;const ch=Math.min(cols===1?900:cols===2?700:560,(hTot-gap*(rows-1))/rows);
+  const cw=(wTot-gap*(cols-1))/cols;const ch=Math.min(cols===1?1000:cols===2?820:720,(hTot-gap*(rows-1))/rows);
   const used=rows*ch+gap*(rows-1);const off=top+Math.max(0,(hTot-used)/2);
   items.forEach((p,i)=>{const r=Math.floor(i/cols),c=i%cols;const naLinha=Math.min(cols,n-r*cols);const sobra=(cols-naLinha)*(cw+gap)/2;
     let w=cw;if(cols===1)w=Math.min(cw,720);const x=x0+sobra+c*(cw+gap)+(cw-w)/2;cardVertical(ctx,p,imgs[i],x,off+r*(ch+gap),w,ch,T,borda)});
@@ -700,10 +703,10 @@ function renderArte(ctx,est,A,tx,lay,rec){
     if(!n){vazio(ctx,W,areaTop,areaBot,clara);return}
     const hA=areaBot-areaTop;
     if(est==="grade"||est==="clara"){
-      if(est==="clara"&&n<=3){const gap=20,pad=30;const ch=Math.min(520,(hA-gap*(n-1))/n);const off=areaTop+Math.max(0,(hA-n*ch-gap*(n-1))/2);items.forEach((p,i)=>card(ctx,p,imgs[i],pad,off+i*(ch+gap),W-pad*2,ch,T))}
+      if(est==="clara"&&n<=3){const gap=20,pad=30;const ch=Math.min(n===1?900:620,(hA-gap*(n-1))/n);const off=areaTop+Math.max(0,(hA-n*ch-gap*(n-1))/2);items.forEach((p,i)=>card(ctx,p,imgs[i],pad,off+i*(ch+gap),W-pad*2,ch,T))}
       else gradeVertical(ctx,items,imgs,T,30,areaTop,W-60,hA,est==="clara"?T.bg2:null);
     }else if(est==="lista"){
-      const gap=16;const rh=Math.min(300,(hA-gap*(n-1))/n);const off=areaTop+Math.max(0,(hA-n*rh-gap*(n-1))/2);
+      const gap=16;const rh=Math.min(n<=2?520:420,(hA-gap*(n-1))/n);const off=areaTop+Math.max(0,(hA-n*rh-gap*(n-1))/2);
       items.forEach((p,i)=>cardLinha(ctx,p,imgs[i],30,off+i*(rh+gap),W-60,rh,T));
     }else if(est==="destaque"){
       const gap=20;const rest=n-1;
@@ -713,9 +716,9 @@ function renderArte(ctx,est,A,tx,lay,rec){
       if(rest){const cols=rest<=3?rest:rest===4?2:rest<=6?3:4;gradeVertical(ctx,items.slice(1),imgs.slice(1),T,30,hy+hh+gap,W-60,areaBot-(hy+hh+gap),null,cols)}
     }else{
       const cols=n<=3?1:2;const rows=Math.ceil(n/cols);const gap=20,pad=30;
-      const cw=(W-pad*2-gap*(cols-1))/cols;const ch=Math.min(cols===1?520:420,(hA-gap*(rows-1))/rows);
+      const cw=(W-pad*2-gap*(cols-1))/cols;const ch=Math.min(n===1?900:cols===1?620:560,(hA-gap*(rows-1))/rows);
       const used=rows*ch+gap*(rows-1);const off=areaTop+Math.max(0,(hA-used)/2);
-      items.forEach((p,i)=>{const c=i%cols,r=Math.floor(i/cols);let x=pad+c*(cw+gap),w=cw;const yy=off+r*(ch+gap);if(cols===2&&n%2===1&&i===n-1){x=pad;w=W-pad*2}card(ctx,p,imgs[i],x,yy,w,ch,T)});
+      items.forEach((p,i)=>{const c=i%cols,r=Math.floor(i/cols);let x=pad+c*(cw+gap),w=cw;const yy=off+r*(ch+gap);if(cols===2&&n%2===1&&i===n-1){x=pad;w=W-pad*2}if(w<W/2&&ch>w*.9)cardVertical(ctx,p,imgs[i],x,yy,w,ch,T,null);else card(ctx,p,imgs[i],x,yy,w,ch,T)});
     }
   });
   rodapeArte(ctx,W,barY,barH,T);
@@ -800,7 +803,7 @@ function ajustar(id,f){const L=LAY();const t=L[id]||{dx:0,dy:0,s:1};f(t);t.s=Mat
 function card(ctx,p,img,x,y,w,h,T){
   ctx.save();ctx.shadowColor="rgba(0,0,0,.3)";ctx.shadowBlur=18;ctx.shadowOffsetY=6;ctx.fillStyle="#FFFFFF";rr(ctx,x,y,w,h,26);ctx.fill();ctx.restore();
   const P=Math.max(14,h*.05);const wide=w>700;
-  const iw=wide?Math.min(w*.4,h*1.25):w*.44,ih=h-P*2;const ix=x+P,iy=y+P;
+  const iw=wide?Math.min(w*.4,h*1.25):w*.38,ih=h-P*2;const ix=x+P,iy=y+P;
   const tx=ix+iw+P*.8,tw=x+w-P-tx;const ty=y+P;const th=h-P*2;
   if(img)contain(ctx,img,ix,iy,iw,ih);else{ctx.fillStyle="#F1ECE6";rr(ctx,ix,iy,iw,ih,16);ctx.fill();ctx.fillStyle="#9A8F88";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="800 "+Math.round(Math.min(iw,ih)*.1)+"px Archivo";ctx.fillText("SEM FOTO",ix+iw/2,iy+ih/2)}
   const d=desc(p);
