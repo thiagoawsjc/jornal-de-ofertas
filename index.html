@@ -163,7 +163,7 @@ tr.inativo td{opacity:.45}
 <div class="lock" id="lock" hidden>
   <form class="lockbox" id="lockForm">
     <h1>Jornal de Ofertas</h1>
-    <p>Área restrita. Digite a senha de acesso.</p>
+    <p>Digite a senha.</p>
     <label for="senha" class="sr">Senha</label>
     <input type="text" name="username" autocomplete="username" value="vendedor" hidden>
     <input id="senha" name="password" type="password" autocomplete="current-password" placeholder="Senha" required>
@@ -173,18 +173,17 @@ tr.inativo td{opacity:.45}
   </form>
 </div>
 <dialog class="dlg" id="ghDlg" aria-labelledby="ghTit">
-<div class="dhead"><div><h2 id="ghTit">Liberar o cadastro de lotes</h2><p class="dsub">Feito uma vez só. Depois, todos que entram com a senha podem cadastrar lotes.</p></div></div>
+<div class="dhead"><div><h2 id="ghTit">Liberar o cadastro de lotes</h2></div></div>
 <div class="dbody">
   <ol class="ghpassos">
-    <li>No computador ou celular, entre no GitHub com a conta dona do site.</li>
+    <li>Entre no GitHub com a conta do site.</li>
     <li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
-    <li>Dê um nome (ex.: Lotes do jornal) e escolha a validade (ex.: 1 ano).</li>
-    <li>Em “Repository access” escolha “Only select repositories” e marque <b>jornal-de-ofertas</b>. Em “Permissions”, “Contents”: <b>Read and write</b>.</li>
-    <li>Clique em “Generate token”, copie a chave e cole aqui.</li>
+    <li>Nome e validade (ex.: 1 ano).</li>
+    <li>“Only select repositories”: <b>jornal-de-ofertas</b>. “Contents”: <b>Read and write</b>.</li>
+    <li>“Generate token” e cole aqui.</li>
   </ol>
   <label class="ghcampo" for="ghToken">Chave do GitHub<input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…"></label>
   <p class="hint" id="ghMsg" role="status"></p>
-  <p class="hint">A chave fica guardada no site protegida pela mesma senha dos preços e só serve para gravar neste site. Não mande a chave por mensagem para ninguém.</p>
 </div>
 <div class="dfoot" style="gap:8px"><button class="btn" type="button" id="ghTirar" hidden>Desligar o cadastro para todos</button><button class="btn" type="button" id="ghFechar">Fechar</button><button class="primary" type="button" id="ghSalvar">Salvar chave</button></div>
 </dialog>
@@ -198,7 +197,6 @@ tr.inativo td{opacity:.45}
       <button class="primary" type="button" id="loteAdd">+ Adicionar lote</button>
     </div>
     <p class="lotemsg" id="loteMsg" role="status"></p>
-<p class="hint">Cada lote aparece no jornalzinho como OPORTUNIDADE até a data de validade e depois some sozinho.</p>
   </div>
   <div class="dfoot"><button class="btn" type="button" id="loteFechar">Pronto</button></div>
 </dialog>
@@ -206,7 +204,6 @@ tr.inativo td{opacity:.45}
   <header class="top">
     <div class="brand">
       <h1 id="pgTitle">Jornal de Ofertas</h1>
-      <p id="pgSub">Preços escalonados por caixa. Monte o story para o WhatsApp ou consulte a tabela.</p>
     </div>
     <div class="tabs" role="tablist">
       <button role="tab" id="tabStory" aria-selected="true" aria-controls="viewStory">Montar story</button>
@@ -243,7 +240,6 @@ tr.inativo td{opacity:.45}
               <button class="btn" id="resetEl" type="button">Voltar ao lugar</button>
               <button class="btn" id="resetTudo" type="button">Restaurar este layout</button>
             </div>
-            <p class="hint">Arraste para mover. Puxe a bolinha azul do canto, ou use dois dedos, para aumentar ou diminuir. Cada layout guarda as suas posições.</p>
           </div>
         </div>
         <div class="panel fields">
@@ -255,10 +251,9 @@ tr.inativo td{opacity:.45}
           <fieldset class="prazosbox"><legend>Prazo de pagamento e ST na arte</legend>
             <div class="prazoschk" id="prazosArte"></div>
             <div class="prazoschk stchk"><label><input type="checkbox" id="stArte">Preço com ST</label><label><input type="checkbox" id="oportArte">Oportunidades (lotes)</label></div>
-            <p class="hint" id="prazosHint">Nenhum marcado: sai o preço da planilha (28 dias), sem falar de prazo.</p>
           </fieldset>
           <button class="primary" id="baixar" type="button">Baixar imagem do story</button>
-          <p class="hint" id="baixarHint">PNG 1080×1920, pronto para status ou conversa do WhatsApp.</p>
+          <p class="hint" id="baixarHint"></p>
         </div>
       </div>
     </div>
@@ -421,7 +416,7 @@ function renderList(){
     if(podeLotes()){const lb=document.createElement("button");lb.type="button";lb.className="lotebtn";lb.textContent="+";lb.title="Lotes com desconto";lb.setAttribute("aria-label","Adicionar lote com desconto de "+(p.titulo||p.nome));lb.onclick=()=>abrirLotes(p);wr.appendChild(lb)}
     box.appendChild(wr);
   });
-  const n=selected().length;$("selCount").textContent=n?n+" de "+MAX+" selecionados (na ordem em que aparecem no story)":"Nenhum produto selecionado";
+  const n=selected().length;$("selCount").textContent=n?n+" de "+MAX+" selecionados":"Nenhum produto selecionado";
   $("baixar").disabled=!n;
 }
 function selected(){return sel.map(id=>produtos.find(p=>p.id===id)).filter(p=>p&&p.ativo!==false)}
@@ -600,23 +595,37 @@ function pilhaPrecos(ctx,x,y,w,h,list,unidade,T){
   });
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
 }
-// Faixa "OPORTUNIDADE" com os lotes de validade curta: cabeçalho vermelho + uma linha por lote (validade à esquerda, preço à direita)
-function oportH(p,u){const n=(p._lotes||[]).length;return n?u*.56+n*u*1.15+u*.12:0} // lote em destaque, maior que as caixinhas (08/12, Thiago)
+// Faixa "OPORTUNIDADE" com os lotes de validade curta: cabeçalho vermelho + uma linha por lote (validade e "qualquer quantidade" à esquerda, preço à direita)
+// O preço do lote é o maior preço do cartão (10/12, Thiago)
+function oportMin(p,u){const n=(p._lotes||[]).length;return n?u*.5+n*u*(n>1?1.45:1.75):0}
+function oportMax(p,u){const n=(p._lotes||[]).length;return n?u*.5+n*u*(n>1?1.8:2.4):0}
+function precoLote(ctx,v,un,xr,mid,big,maxW,cor){
+  const [int,cen]=Number(v).toFixed(2).split(".");let s=big,wr,wi,wc,wu,rs,cs,us;
+  for(let k=0;k<30;k++){rs=s*.42;cs=s*.48;us=s*.3;
+    ctx.font="900 "+rs+"px Archivo";wr=ctx.measureText("R$").width;ctx.font="900 "+s+"px Archivo";wi=ctx.measureText(int).width;
+    ctx.font="900 "+cs+"px Archivo";wc=ctx.measureText(","+cen).width;wu=0;if(un){ctx.font="800 "+us+"px Archivo";wu=ctx.measureText(un).width}
+    if(wr+s*.08+wi+2+Math.max(wc,wu)<=maxW||s<12)break;s*=.94}
+  const wcol=Math.max(wc,wu),x0=xr-wcol-2-wi-s*.08-wr,base=mid+s*.36;ctx.fillStyle=cor;ctx.textAlign="left";ctx.textBaseline="alphabetic";
+  ctx.font="900 "+rs+"px Archivo";ctx.fillText("R$",x0,base);
+  ctx.font="900 "+s+"px Archivo";ctx.fillText(int,x0+wr+s*.08,base);
+  ctx.font="900 "+cs+"px Archivo";ctx.fillText(","+cen,xr-wcol,base-s*.72+cs*.8);
+  if(un){ctx.font="800 "+us+"px Archivo";ctx.fillText(un,xr-wcol,base)}
+  return s}
 function faixaOport(ctx,p,x,y,w,h,u){
-  const L=p._lotes||[];if(!L.length)return;const hd=u*.56;
+  const L=p._lotes||[];if(!L.length)return;const hd=u*.5;
   ctx.save();ctx.shadowColor="rgba(0,0,0,.22)";ctx.shadowBlur=8;ctx.shadowOffsetY=3;ctx.fillStyle="#FFD21F";rr(ctx,x,y,w,h,u*.22);ctx.fill();ctx.restore();
   ctx.save();rr(ctx,x,y,w,h,u*.22);ctx.clip();ctx.fillStyle="#D7141E";ctx.fillRect(x,y,w,hd);ctx.restore();
   ctx.fillStyle="#FFFFFF";ctx.textAlign="center";ctx.textBaseline="middle";
   const t=cabe(ctx,["⚡ OPORTUNIDADE · VALIDADE CURTA","⚡ OPORTUNIDADE","OPORTUNIDADE"],"900 {s}px Archivo",Math.round(hd*.62),w-u*.4,Math.max(11,hd*.4));ctx.fillText(t,x+w/2,y+hd/2+1);
-  const rh=(h-hd)/L.length,pad=u*.3;
+  const rh=(h-hd)/L.length,pad=u*.28;
   L.forEach((l,i)=>{const ry=y+hd+i*rh,mid=ry+rh/2;
     if(i){ctx.strokeStyle="rgba(120,60,0,.35)";ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(x+pad,ry);ctx.lineTo(x+w-pad,ry);ctx.stroke();ctx.setLineDash([])}
-    const pr=brl(l.v)+(p.unidade?" "+p.unidade:"");const sem=l.v0!=null?"S/ ST "+brl(l.v0)+"  ":"";
-    ctx.textBaseline="middle";ctx.textAlign="left";ctx.fillStyle="#5A1300";
-    const lab=cabe(ctx,["LOTE VAL. "+dataBR(l.val),"VAL. "+dataBR(l.val),dataBR(l.val)],"900 {s}px Archivo",Math.round(rh*.34),w*.42,10);ctx.fillText(lab,x+pad,mid+1);const lw=ctx.measureText(lab).width;
-    ctx.textAlign="right";const maxP=w-pad*2-lw-u*.3;
-    const ps=fit(ctx,pr,"900 {s}px Archivo",Math.round(rh*.72),maxP*(sem?.62:1),10);ctx.font="900 "+ps+"px Archivo";ctx.fillStyle="#D7141E";ctx.fillText(pr,x+w-pad,mid+2);
-    if(sem){const pw=ctx.measureText(pr).width;const ss=fit(ctx,sem,"800 {s}px Archivo",Math.round(rh*.3),maxP-pw-6,9);ctx.font="800 "+ss+"px Archivo";ctx.fillStyle="#5A1300";ctx.fillText(sem,x+w-pad-pw-4,mid+2)}
+    // coluna da esquerda: validade, "qualquer quantidade" e (com ST) o preço sem ST
+    const lw=w*.4,ls=Math.min(rh*.21,u*.5);const lin=[["VAL. "+dataBR(l.val),dataBR(l.val)],["QUALQUER QUANTIDADE","QUALQUER QTD.","QUALQUER QTD"]];if(l.v0!=null)lin.push(["S/ ST "+brl(l.v0)]);
+    const lh=ls*1.18,y0=mid-(lin.length-1)*lh/2;let lmax=0;
+    ctx.textAlign="left";ctx.textBaseline="middle";
+    lin.forEach((op,k)=>{const tt=cabe(ctx,op,(k?"800":"900")+" {s}px Archivo",Math.round(ls),lw,9);ctx.fillStyle=k===1?"#D7141E":"#5A1300";ctx.fillText(tt,x+pad,y0+k*lh+1);lmax=Math.max(lmax,ctx.measureText(tt).width)});
+    precoLote(ctx,l.v,p.unidade||"",x+w-pad,mid,rh*.74,w-pad*2-lmax-u*.25,"#D7141E");
   });
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
 }
@@ -819,8 +828,11 @@ function card(ctx,p,img,x,y,w,h,T){
     const pz=linhaPrazo(p);
     if(pz){const t=cabe(ctx,curtoPrazo(p),"900 {s}px Archivo",Math.round(u*.62),tw,Math.max(12,u*.35));ctx.fillStyle=T.price;ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillText(t,tx,cy+u*.4);cy+=u*.9}
     const k=fx.length,gp=Math.min(14,u*.2);
-    const infoH=info.length?u*1.3:0;if(outros.length&&y+h-P-cy-infoH-u*.3-u*.85<k*u*1.25)outros.length=0;const outH=outros.length?u*.85:0;const oH=oportH(p,u);
-    const boxH=Math.max(k*u*1.1,Math.min(k*u*1.9+(k-1)*gp,y+h-P-cy-infoH-outH-oH-u*.1));
+    const infoH=info.length?u*1.3:0;if(outros.length&&y+h-P-cy-infoH-u*.3-u*.85<k*u*1.25)outros.length=0;const outH=outros.length?u*.85:0;
+    const livre=y+h-P-cy-infoH-outH-u*.1;let oH=0,boxH;
+    if(p._lotes&&p._lotes.length){ // com lote: caixinhas compactas e o lote fica com o resto do espaço (preço do lote = o maior)
+      boxH=Math.max(k*u*1.05,Math.min(k*u*1.2+(k-1)*gp,livre-oportMin(p,u)));oH=Math.max(oportMin(p,u),Math.min(oportMax(p,u),livre-boxH))+u*.12;
+    }else boxH=Math.max(k*u*1.1,Math.min(k*u*1.9+(k-1)*gp,livre));
     if(oH){faixaOport(ctx,p,tx,cy,tw,oH-u*.12,u);cy+=oH} // lote com desconto = primeira opção, em cima
     pilhaPrecos(ctx,tx,cy,tw,boxH,fx,p.unidade||"",T);cy+=boxH+u*.2;
     ctx.textAlign="left";ctx.textBaseline="alphabetic";
@@ -888,7 +900,7 @@ async function gravarArq(arq,conteudo,msg){const g=await gh("/contents/"+arq+"?r
 async function cifrar(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},chaveSite,new TextEncoder().encode(JSON.stringify(obj)));return JSON.stringify({...encBase,iv:b64e(iv),data:b64e(ct)})}
 $("ghSalvar").onclick=async()=>{const t=$("ghToken").value.trim();if(!t){$("ghMsg").textContent="Cole a chave.";return}
   $("ghMsg").textContent="Conferindo…";const old=ghToken;ghToken=t;
-  try{const r=await gh("");const j=r.ok?await r.json():null;if(!j||!(j.permissions&&j.permissions.push)){ghToken=old;$("ghMsg").textContent="Essa chave não tem permissão de gravar neste site. Confira o passo 4.";return}}catch(e){ghToken=old;$("ghMsg").textContent="Não consegui conferir a chave. Verifique a conexão.";return}
+  try{const r=await gh("");const j=r.ok?await r.json():null;if(!j||!(j.permissions&&j.permissions.push)){ghToken=old;$("ghMsg").textContent="Chave sem permissão de gravar. Confira o passo 4.";return}}catch(e){ghToken=old;$("ghMsg").textContent="Não consegui conferir a chave. Verifique a conexão.";return}
   $("ghMsg").textContent="Liberando para todos…";
   try{const r=await gravarArq(CHAVE_ARQ,await cifrar({t:ghToken}),"Cadastro de lotes liberado para quem tem a senha");if(!r.ok)throw 0}catch(e){ghToken=old;$("ghMsg").textContent="A chave foi aceita, mas não consegui guardá-la no site. Tente de novo.";return}
   store.set("ghToken",ghToken);$("ghDlg").close();atualizaAcessoLotes();renderList();renderTable(true);setStatus("Cadastro de lotes liberado. Todos que entram com a senha veem o + em 1 a 2 minutos.")};
@@ -1003,9 +1015,6 @@ function renderPrazoUI(){
   [["ambos","Sem e com ST"],["sem","Sem ST"],["com","Com ST"]].forEach(([v,t])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t;b.setAttribute("aria-pressed",v===stTab);b.onclick=()=>{stTab=v;store.set("stTab",v);renderPrazoUI();renderTable(true)};sb.appendChild(b)});
   $("stArte").checked=stArte;$("oportArte").checked=oportArte;$("oportArte").onchange=e=>{oportArte=e.target.checked;store.set("oportArte",oportArte);draw()};
   $("stArte").onchange=e=>{stArte=e.target.checked;store.set("stArte",stArte);renderPrazoUI();renderList();draw()};
-  const M=prazoPrincipal();
-  const txtPz=!M?"Nenhum prazo marcado: sai o preço da planilha (28 dias), sem falar de prazo.":prazosArte.length===1?"A arte mostra o preço para pagamento em "+M+" dias, com \"PAGAMENTO EM "+M+" DIAS\" uma vez no topo.":"O preço grande é o de "+M+" dias (escrito uma vez no topo). Os outros prazos marcados aparecem numa linha menor embaixo de cada item.";
-  $("prazosHint").textContent=txtPz+(stArte?" Preços com o ST de cada produto já somado (escrito PREÇO COM ST).":" Preços sem ST.");
 }
 function row(p){
   const tr=document.createElement("tr");if(p.ativo===false)tr.className="inativo";
@@ -1076,7 +1085,7 @@ renderPrazoUI();renderChips();renderList();fillFields();draw();
 (async()=>{
   const c=window.claude;
   if(STATIC){
-    $("editHint").textContent="Somente consulta. Os preços são atualizados pela gerência.";
+    
     $("baixar").textContent="Baixar / enviar story";
     let j;
     try{const r=await fetch("dados/produtos.enc.json?t="+Date.now(),{cache:"no-store"});const enc=await r.json();j=await desbloquear(enc)}
@@ -1095,7 +1104,7 @@ renderPrazoUI();renderChips();renderList();fillFields();draw();
   if(!db){setStatus("Entre com sua conta Claude para ver os produtos e preços.",true);renderTable();return}
   try{canEdit=!!(u&&await u.canEdit())}catch(e){canEdit=false}
   $("novo").hidden=!canEdit;
-  $("editHint").textContent=canEdit?"Clique em um preço para alterar. Salva sozinho ao sair do campo. Vale para todos que usam a página.":"Somente consulta. Os preços são atualizados pela gerência.";
+  $("editHint").textContent=canEdit?"Clique no preço para alterar.":"";
   const timer=setTimeout(()=>setStatus("Os produtos estão demorando para carregar. Verifique a conexão.",true),10000);
   db.collection("produtos").orderBy("ordem").onSnapshot(snap=>{
     clearTimeout(timer);
