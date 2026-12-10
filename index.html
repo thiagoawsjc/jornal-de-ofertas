@@ -597,8 +597,10 @@ function pilhaPrecos(ctx,x,y,w,h,list,unidade,T){
 }
 // Faixa "OPORTUNIDADE" com os lotes de validade curta: cabeçalho vermelho + uma linha por lote (validade e "qualquer quantidade" à esquerda, preço à direita)
 // O preço do lote é o maior preço do cartão (10/12, Thiago)
-function oportMin(p,u){const n=(p._lotes||[]).length;return n?u*.5+n*u*(n>1?1.45:1.75):0}
-function oportMax(p,u){const n=(p._lotes||[]).length;return n?u*.5+n*u*(n>1?1.8:2.4):0}
+// com ST o lote mostra os dois preços (sem e com ST, 10/12 Thiago) e ganha mais altura
+function oportST(p){return (p._lotes||[]).some(l=>l.v0!=null)?1.35:1}
+function oportMin(p,u){const n=(p._lotes||[]).length;return n?u*.5+n*u*(n>1?1.45:1.75)*oportST(p):0}
+function oportMax(p,u){const n=(p._lotes||[]).length;return n?u*.5+n*u*(n>1?1.8:2.4)*oportST(p):0}
 function precoLote(ctx,v,un,xr,mid,big,maxW,cor){
   const [int,cen]=Number(v).toFixed(2).split(".");let s=big,wr,wi,wc,wu,rs,cs,us;
   for(let k=0;k<30;k++){rs=s*.42;cs=s*.48;us=s*.3;
@@ -610,7 +612,7 @@ function precoLote(ctx,v,un,xr,mid,big,maxW,cor){
   ctx.font="900 "+s+"px Archivo";ctx.fillText(int,x0+wr+s*.08,base);
   ctx.font="900 "+cs+"px Archivo";ctx.fillText(","+cen,xr-wcol,base-s*.72+cs*.8);
   if(un){ctx.font="800 "+us+"px Archivo";ctx.fillText(un,xr-wcol,base)}
-  return s}
+  return {s,x0}}
 function faixaOport(ctx,p,x,y,w,h,u){
   const L=p._lotes||[];if(!L.length)return;const hd=u*.5;
   ctx.save();ctx.shadowColor="rgba(0,0,0,.22)";ctx.shadowBlur=8;ctx.shadowOffsetY=3;ctx.fillStyle="#FFD21F";rr(ctx,x,y,w,h,u*.22);ctx.fill();ctx.restore();
@@ -620,8 +622,19 @@ function faixaOport(ctx,p,x,y,w,h,u){
   const rh=(h-hd)/L.length,pad=u*.28;
   L.forEach((l,i)=>{const ry=y+hd+i*rh,mid=ry+rh/2;
     if(i){ctx.strokeStyle="rgba(120,60,0,.35)";ctx.lineWidth=2;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(x+pad,ry);ctx.lineTo(x+w-pad,ry);ctx.stroke();ctx.setLineDash([])}
-    // coluna da esquerda: validade, "qualquer quantidade" e (com ST) o preço sem ST
-    const lw=w*.4,ls=Math.min(rh*.21,u*.5);const lin=[["VAL. "+dataBR(l.val),dataBR(l.val)],["QUALQUER QUANTIDADE","QUALQUER QTD.","QUALQUER QTD"]];if(l.v0!=null)lin.push(["S/ ST "+brl(l.v0)]);
+    if(l.v0!=null){ // com ST: validade + "qualquer quantidade" numa linha e os dois preços lado a lado, grandes (10/12 Thiago)
+      ctx.textAlign="left";ctx.textBaseline="middle";
+      const vt="VAL. "+dataBR(l.val),qs=["QUALQUER QUANTIDADE","QUALQUER QTD.","QUALQUER QTD"],ts=Math.round(Math.min(rh*.15,u*.45));
+      ctx.font="900 "+ts+"px Archivo";const vw=ctx.measureText(vt+"   ").width;ctx.fillStyle="#5A1300";ctx.fillText(vt,x+pad,ry+rh*.17);
+      const qt=cabe(ctx,qs,"800 {s}px Archivo",ts,w-pad*2-vw,9);ctx.fillStyle="#D7141E";ctx.fillText(qt,x+pad+vw,ry+rh*.17);
+      const hw=(w-pad*2-u*.3)/2;
+      ctx.strokeStyle="rgba(120,60,0,.3)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+pad+hw+u*.15,ry+rh*.36);ctx.lineTo(x+pad+hw+u*.15,ry+rh*.92);ctx.stroke();
+      [[l.v0,"SEM ST","#5A1300"],[l.v,"COM ST","#D7141E"]].forEach(([v,tg,cor],k)=>{const x0=x+pad+k*(hw+u*.3);
+        ctx.textAlign="left";ctx.textBaseline="middle";ctx.font="900 "+Math.round(Math.min(rh*.11,u*.36))+"px Archivo";ctx.fillStyle=cor;ctx.fillText(tg,x0,ry+rh*.39);
+        precoLote(ctx,v,p.unidade||"",x0+hw,ry+rh*.67,rh*.64,hw,cor)});
+      return}
+    // coluna da esquerda: validade e "qualquer quantidade"
+    const lw=w*.4,ls=Math.min(rh*.21,u*.5);const lin=[["VAL. "+dataBR(l.val),dataBR(l.val)],["QUALQUER QUANTIDADE","QUALQUER QTD.","QUALQUER QTD"]];
     const lh=ls*1.18,y0=mid-(lin.length-1)*lh/2;let lmax=0;
     ctx.textAlign="left";ctx.textBaseline="middle";
     lin.forEach((op,k)=>{const tt=cabe(ctx,op,(k?"800":"900")+" {s}px Archivo",Math.round(ls),lw,9);ctx.fillStyle=k===1?"#D7141E":"#5A1300";ctx.fillText(tt,x+pad,y0+k*lh+1);lmax=Math.max(lmax,ctx.measureText(tt).width)});
@@ -1043,7 +1056,7 @@ function row(p){
   const ic=cell(tr);ic.style.minWidth="150px";const ii=inp(p,"infoCaixa","txt","Informação da caixa");ii.placeholder="Ex.: 2 peças por caixa";ic.appendChild(ii);
   const vc=cell(tr);vc.style.minWidth="130px";const vi=inp(p,"validadeProd","txt","Validade do produto");vi.placeholder="Ex.: Data longa";vc.appendChild(vi);
   const lc=cell(tr);lc.style.minWidth="150px";const la=lotesAtivos(p);
-  la.forEach(l=>{const d=document.createElement("div");d.className="lotecel";d.innerHTML="<span>Val. "+dataBR(l.validade)+"</span> <b>"+brl(unT(Number(l.preco),p))+"</b>";lc.appendChild(d)});
+  la.forEach(l=>{const d=document.createElement("div");d.className="lotecel";const v=Number(l.preco),c=comST(v,p);d.innerHTML="<span>Val. "+dataBR(l.validade)+"</span> "+(c==null||stTab==="sem"?"<b>"+brl(unT(v,p))+"</b>":stTab==="com"?"<b>"+brl(unT(c,p))+"</b> <small>c/ ST</small>":brl(unT(v,p))+" <small>s/ ST</small> · <b>"+brl(unT(c,p))+"</b> <small>c/ ST</small>");lc.appendChild(d)});
   if(podeLotes()){const b=document.createElement("button");b.type="button";b.className="btn lotemais";b.textContent=la.length?"+ / editar":"+ Lote";b.setAttribute("aria-label","Lotes com desconto de "+(p.titulo||p.nome));b.onclick=()=>abrirLotes(p);lc.appendChild(b)}
   else if(!la.length)lc.textContent="—";
   const at=cell(tr);const ck=document.createElement("input");ck.type="checkbox";ck.id="ativo-"+p.id;ck.checked=p.ativo!==false;ck.disabled=!canEdit;ck.style.width="auto";ck.setAttribute("aria-label","Disponível para o story");ck.onchange=()=>salvar(p,{ativo:ck.checked});at.appendChild(ck);
