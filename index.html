@@ -95,15 +95,16 @@ button,input,select{font-family:inherit}
 .dlg .dsub{margin:2px 0 0;font-size:13px;color:var(--muted)}
 .dlg .dbody{padding:14px 18px;display:grid;gap:12px}
 .lotelist{display:grid;gap:8px}
-.loteit{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;border:1px solid var(--line);border-left:5px solid #FFC81E;border-radius:10px;padding:8px 10px;background:var(--bg)}
+.loteit{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:4px;gap:10px;align-items:center;border:1px solid var(--line);border-left:5px solid #FFC81E;border-radius:10px;padding:8px 10px;background:var(--bg)}
 .loteit b{font-size:15px}
-.loteit .pc{font:900 17px var(--font-body);color:var(--brand);font-variant-numeric:tabular-nums;width:92px;box-sizing:border-box;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
-.loteit input[type=date]{font:700 15px var(--font-body);padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--fg);display:block;margin-bottom:2px}
+.loteit .pc{font:900 17px var(--font-body);color:var(--brand);font-variant-numeric:tabular-nums;width:80px;min-width:0;box-sizing:border-box;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.loteit>div{min-width:0;grid-row:span 2}.loteit .x{justify-self:end;padding:0}.loteit input[type=date]{width:100%;max-width:190px;min-width:0;box-sizing:border-box;font:700 15px var(--font-body);padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--fg);display:block;margin-bottom:2px}
 .loteit .x{border:0;background:none;color:var(--muted);font-size:13px;cursor:pointer;text-decoration:underline}
-.lotenovo{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#FFF8E1;border:1px dashed #E0A800;border-radius:12px;padding:12px}
+.lotenovo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;background:#FFF8E1;border:1px dashed #E0A800;border-radius:12px;padding:12px}
 .lotenovo label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
 .lotenovo input{min-width:0;width:100%;box-sizing:border-box;font:600 15px var(--font-body);padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--fg)}
 .lotenovo .primary{grid-column:1/-1;padding:11px}
+@media(max-width:420px){.lotenovo{grid-template-columns:minmax(0,1fr)}}
 .dlg .dfoot{display:flex;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
 /* Tabela */
 .tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
@@ -199,7 +200,7 @@ tr.inativo td{opacity:.45}
     </div>
     <p class="lotemsg" id="loteMsg" role="status"></p>
   </div>
-  <div class="dfoot"><button class="btn" type="button" id="loteFechar">Pronto</button></div>
+  <div class="dfoot"><button class="primary" type="button" id="loteFechar">Salvar</button></div>
 </dialog>
 <div class="wrap">
   <header class="top">
@@ -930,7 +931,10 @@ function numBR(t){const pv=String(t).replace(/[^\d,.]/g,"");return Number(pv.inc
 $("loteAdd").onclick=()=>{const p=produtos.find(q=>q.id===loteP);if(!p)return;const val=$("loteVal").value;const pr=numBR($("lotePreco").value);
   if(!val||!(pr>0)){setStatus("Informe a data de validade e o preço do lote.",true);return}
   gravarLotes(p,[...(p.lotes||[]),{validade:val,preco:Math.round(pr*100)/100}]);$("loteVal").value="";$("lotePreco").value=""};
-$("loteFechar").onclick=()=>$("loteDlg").close();
+// Salvar (14/12, Thiago): grava o que foi alterado e, se o novo lote estiver preenchido, adiciona antes de fechar
+$("loteFechar").onclick=()=>{const a=document.activeElement;if(a&&a.closest&&a.closest("#loteLista"))a.dispatchEvent(new Event("change"));
+  if($("loteVal").value||$("lotePreco").value){if(!$("loteVal").value||!(numBR($("lotePreco").value)>0)){setStatus("Informe a data de validade e o preço do lote.",true);return}$("loteAdd").click()}
+  $("loteDlg").close()};
 
 /* ---------- Download ---------- */
 $("baixar").onclick=async()=>{
