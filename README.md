@@ -27,6 +27,7 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 
 - `dados/novos.json`: produtos do banco que ainda não estão no arquivo do mês (só nome, marca, categoria e foto, sem preço). Aparecem na tabela e no story junto com os outros; o arquivo do mês vale mais quando o mesmo SKU estiver nos dois.
 - Com o cadastro liberado (mesma chave do GitHub dos lotes), quem entra com a senha edita no site nome, tabela, 1 cx, 2 cx, quantidade e preço acima de N caixas (28 dias, sem ST). Fica em `dados/precos.enc.json`, criptografado com a senha, por SKU, e vale mais que o arquivo do mês.
+- Na lista do story, cada produto tem ✎ (editar item: nome, preços, marca, categoria, ST, peso da unidade, preço por unidade, no story, unidade, validade e informação da caixa) e + (lotes). Aparecem para quem pode cadastrar lotes.
 
 ## Preço da unidade e marcas sem prazo
 
