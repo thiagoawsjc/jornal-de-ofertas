@@ -12,10 +12,10 @@
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#1B1311; --surface:#261C19; --fg:#F4E9E2; --muted:#B39F98; --line:#3B2D29;
-  --brand:#D8323B; --brand-fg:#FFF4E0; --tag:#FFC81E; --ok:#4CC387; --focus:#7FB0FF; color-scheme:dark}}
+  --brand:#D8323B; --brand-fg:#FFF4E0; --tag:#FFC81E; --ok:#4CC387; --focus:#7FB0FF; --lote-bg:#3A2D12; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#1B1311; --surface:#261C19; --fg:#F4E9E2; --muted:#B39F98; --line:#3B2D29;
-  --brand:#D8323B; --brand-fg:#FFF4E0; --tag:#FFC81E; --ok:#4CC387; --focus:#7FB0FF; color-scheme:dark}
+  --brand:#D8323B; --brand-fg:#FFF4E0; --tag:#FFC81E; --ok:#4CC387; --focus:#7FB0FF; --lote-bg:#3A2D12; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:15px;line-height:1.45}
 .wrap{max-width:1240px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -93,18 +93,19 @@ button,input,select{font-family:inherit}
 .dlg .dhead{display:flex;gap:12px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
 .dlg .dhead img{width:56px;height:56px;object-fit:contain;border-radius:10px;background:var(--bg)}
 .dlg h2{margin:0;font:800 17px var(--font-body)}
-.dlg .dsub{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.dlg .dsub{margin:2px 0 0;font-size:13px;color:var(--fg)}
 .dlg .dbody{padding:14px 18px;display:grid;gap:12px}
 .lotelist{display:grid;gap:8px}
 .loteit{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;border:1px solid var(--line);border-left:5px solid #FFC81E;border-radius:10px;padding:8px 10px;background:var(--bg)}
 .loteit b{font-size:15px}
-.loteit .pc{font:900 17px var(--font-body);color:var(--brand);font-variant-numeric:tabular-nums;width:92px;box-sizing:border-box;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
-.loteit input[type=date]{font:700 15px var(--font-body);padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--fg);display:block;margin-bottom:2px}
+.loteit .pc{font:900 17px var(--font-body);color:var(--brand);font-variant-numeric:tabular-nums;width:92px;box-sizing:border-box;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.loteit input[type=date]{font:700 15px var(--font-body);padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);display:block;margin-bottom:2px}
 .loteit .x{border:0;background:none;color:var(--muted);font-size:13px;cursor:pointer;text-decoration:underline}
-.lotenovo{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#FFF8E1;border:1px dashed #E0A800;border-radius:12px;padding:12px}
-#itemDlg .dbody{max-height:calc(100dvh - 190px);overflow:auto}.itemform{display:grid;grid-template-columns:1fr 1fr;gap:10px}.itemform .full{grid-column:1/-1}.itemform label,.lotenovo label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
-.itemform .ck{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--fg)}.itemform .ck input{width:auto}.itemform select{min-width:0;width:100%;box-sizing:border-box;font:600 15px var(--font-body);padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--fg)}
-.itemform input,.lotenovo input{min-width:0;width:100%;box-sizing:border-box;font:600 15px var(--font-body);padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--fg)}
+.lotenovo{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--lote-bg,#FFF8E1);border:1px dashed #E0A800;border-radius:12px;padding:12px}
+#itemDlg .dbody{max-height:calc(100dvh - 190px);overflow:auto}.itemform{display:grid;grid-template-columns:1fr 1fr;gap:10px}.itemform .full{grid-column:1/-1}.itemform label,.lotenovo label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--fg)}
+.itemform .ck{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--fg)}.itemform .ck input{width:auto}.itemform select{min-width:0;width:100%;box-sizing:border-box;font:600 15px var(--font-body);padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--fg)}
+.itemform input,.lotenovo input{min-width:0;width:100%;box-sizing:border-box;font:600 15px var(--font-body);padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--fg)}
+.itemform input::placeholder,.lotenovo input::placeholder{color:var(--muted);opacity:1}
 .lotenovo .primary{grid-column:1/-1;padding:11px}
 .dlg .dfoot{display:flex;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
 /* Tabela */
