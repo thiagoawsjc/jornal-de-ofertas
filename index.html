@@ -81,7 +81,8 @@ button,input,select{font-family:inherit}
 .hint{font-size:12px;color:var(--muted);margin:0}
 .pwrap{position:relative;display:grid}
 .pwrap .pitem{padding-right:44px}
-.lotebtn{position:absolute;top:50%;right:8px;transform:translateY(-50%);width:30px;height:30px;border-radius:999px;border:1.5px solid var(--brand);background:var(--surface);color:var(--brand);font:900 20px/1 var(--font-body);cursor:pointer;display:grid;place-items:center;padding:0}
+.pbtns{position:absolute;top:50%;right:8px;transform:translateY(-50%);display:grid;gap:6px}
+.lotebtn{width:30px;height:30px;border-radius:999px;border:1.5px solid var(--brand);background:var(--surface);color:var(--brand);font:900 20px/1 var(--font-body);cursor:pointer;display:grid;place-items:center;padding:0}
 .lotebtn:hover{background:var(--brand);color:var(--brand-fg)}
 .lotecel{white-space:nowrap;font-size:13px;line-height:1.5}.lotecel b{color:var(--brand)}.lotemais{padding:4px 10px;font-size:12px;margin-top:2px}
 .lotemsg{margin:0;font:700 14px var(--font-body);color:var(--ok)}.lotemsg.err{color:var(--brand)}.lotemsg:empty{display:none}
@@ -101,8 +102,9 @@ button,input,select{font-family:inherit}
 .loteit input[type=date]{font:700 15px var(--font-body);padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--fg);display:block;margin-bottom:2px}
 .loteit .x{border:0;background:none;color:var(--muted);font-size:13px;cursor:pointer;text-decoration:underline}
 .lotenovo{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#FFF8E1;border:1px dashed #E0A800;border-radius:12px;padding:12px}
-.lotenovo label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
-.lotenovo input{min-width:0;width:100%;box-sizing:border-box;font:600 15px var(--font-body);padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--fg)}
+#itemDlg .dbody{max-height:calc(100dvh - 190px);overflow:auto}.itemform{display:grid;grid-template-columns:1fr 1fr;gap:10px}.itemform .full{grid-column:1/-1}.itemform label,.lotenovo label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
+.itemform .ck{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--fg)}.itemform .ck input{width:auto}.itemform select{min-width:0;width:100%;box-sizing:border-box;font:600 15px var(--font-body);padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--fg)}
+.itemform input,.lotenovo input{min-width:0;width:100%;box-sizing:border-box;font:600 15px var(--font-body);padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--fg)}
 .lotenovo .primary{grid-column:1/-1;padding:11px}
 .dlg .dfoot{display:flex;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
 /* Tabela */
@@ -200,6 +202,27 @@ tr.inativo td{opacity:.45}
     <p class="lotemsg" id="loteMsg" role="status"></p>
   </div>
   <div class="dfoot"><button class="btn" type="button" id="loteFechar">Pronto</button></div>
+</dialog>
+<dialog class="dlg" id="itemDlg" aria-labelledby="itemTit">
+  <div class="dhead"><img id="itemImg" alt=""><div><h2 id="itemTit">Editar item</h2><p class="dsub" id="itemProd"></p></div></div>
+  <div class="dbody"><div class="itemform">
+    <label class="full" for="itNome">Nome<input id="itNome"></label>
+    <label for="itTabela">Tabela<input id="itTabela" inputmode="decimal" placeholder="0,00"></label>
+    <label for="itCx1">1 cx<input id="itCx1" inputmode="decimal" placeholder="0,00"></label>
+    <label for="itCx2">2 cx ou +<input id="itCx2" inputmode="decimal" placeholder="0,00"></label>
+    <label for="itQtd">Acima de (cx)<input id="itQtd" inputmode="numeric" placeholder="–"></label>
+    <label for="itExtra">Preço acima de N cx<input id="itExtra" inputmode="decimal" placeholder="0,00"></label>
+    <label for="itMarca">Marca<select id="itMarca"></select></label>
+    <label for="itCat">Categoria<select id="itCat"></select></label>
+    <label for="itSt">ST (%)<input id="itSt" inputmode="decimal" placeholder="–"></label>
+    <label for="itPeso">Peso da unidade (g)<input id="itPeso" inputmode="decimal" placeholder="–"></label>
+    <label class="ck" for="itPorUn"><input type="checkbox" id="itPorUn">Preço por unidade</label>
+    <label class="ck" for="itAtivo"><input type="checkbox" id="itAtivo">No story</label>
+    <label for="itUnid">Unidade<input id="itUnid" placeholder="kg"></label>
+    <label for="itValid">Validade do produto<input id="itValid" placeholder="Ex.: Data longa"></label>
+    <label class="full" for="itInfo">Informação da caixa<input id="itInfo" placeholder="Ex.: 2 peças por caixa"></label>
+  </div><p class="lotemsg" id="itemMsg" role="status"></p></div>
+  <div class="dfoot"><button class="btn" type="button" id="itemFechar">Cancelar</button>&nbsp;<button class="primary" type="button" id="itemSalvar">Salvar</button></div>
 </dialog>
 <div class="wrap">
   <header class="top">
@@ -327,7 +350,7 @@ function usaUn(p){const c=cfgUn(p);const on=c.on!=null?c.on:p&&p.porUnidade!=nul
 function gramasDe(p){return usaUn(p)?pesoUn(p):null}
 function porUn(v,p){const g=gramasDe(p);if(v==null||!g)return v;return Math.round(Number(v)*g/10)/100}
 function salvarUn(p,patch){
-  if(canEdit&&db){const d={};if("g" in patch)d.gramas=patch.g;if("on" in patch)d.porUnidade=patch.on;salvar(p,d);return}
+  if((canEdit&&db)||editaSite()){const d={};if("g" in patch)d.gramas=patch.g;if("on" in patch)d.porUnidade=patch.on;const k=String(p.sku||p.id);if(unCfg[k]){delete unCfg[k];store.set("unCfg",unCfg)}salvar(p,d);return}
   const k=String(p.sku||p.id);unCfg[k]={...(unCfg[k]||{}),...patch};store.set("unCfg",unCfg)}
 // Arte: nenhum prazo marcado = preço da planilha sem falar de prazo. Marcados: o menor vai no preço grande, os outros numa linha menor.
 let prazosArte=store.get("prazosArte2",[]).filter(d=>PRAZOS.includes(d));
@@ -405,13 +428,16 @@ function renderList(){
     if(i>=0){const n=document.createElement("span");n.className="num";n.textContent=i+1;ph.appendChild(n)}
     const tx=document.createElement("span");
     const nm=document.createElement("span");nm.className="nm";nm.textContent=p.titulo||p.nome;nm.style.display="block";
-    const pr=document.createElement("span");pr.className="pr";const d=desc(p);const M=prazoPrincipal();const A=paraArte(p);pr.textContent="a partir de "+brl(best(A._sem||A))+(gramasDe(p)?" a unidade":"")+(M?" em "+M+" dias":"")+(A._st?" (c/ ST "+brl(best(A))+")":"")+(d>0?"  ·  -"+d+"%":"");pr.style.display="block";
+    const pr=document.createElement("span");pr.className="pr";const d=desc(p);const M=prazoPrincipal();const A=paraArte(p);pr.textContent="a partir de "+brl(best(A._sem||A))+(gramasDe(p)?" a unidade":"")+(M?" em "+M+" dias":"")+(A._st?" (c/ ST "+brl(best(A))+")":"")+(d>0?"  ·  -"+d+"%":"");if(best(A._sem||A)==null)pr.textContent="sem preço";pr.style.display="block";
     tx.append(nm,pr);
     const la=lotesAtivos(p);if(la.length){const t=document.createElement("span");t.className="lotetag";t.textContent="⚡ "+plural(la.length,"lote","lotes")+" · "+brl(Math.min(...la.map(l=>gramasDe(p)?porUn(Number(l.preco),p):Number(l.preco))));t.title="Oportunidade até "+dataBR(la[la.length-1].validade);tx.append(document.createElement("br"),t)}
     b.append(ph,tx);
     b.onclick=()=>{const k=sel.indexOf(p.id);if(k>=0)sel.splice(k,1);else{if(sel.length>=MAX){setStatus("O story comporta até "+MAX+" produtos. Tire um antes de incluir outro.",true);return}sel.push(p.id)}store.set("sel",sel);renderList();draw()};
     const wr=document.createElement("div");wr.className="pwrap";wr.appendChild(b);
-    if(podeLotes()){const lb=document.createElement("button");lb.type="button";lb.className="lotebtn";lb.textContent="+";lb.title="Lotes com desconto";lb.setAttribute("aria-label","Adicionar lote com desconto de "+(p.titulo||p.nome));lb.onclick=()=>abrirLotes(p);wr.appendChild(lb)}
+    if(podeLotes()){const bx=document.createElement("div");bx.className="pbtns";
+      const eb=document.createElement("button");eb.type="button";eb.className="lotebtn";eb.textContent="✎";eb.style.fontSize="15px";eb.title="Editar item";eb.setAttribute("aria-label","Editar "+(p.titulo||p.nome));eb.onclick=()=>abrirItem(p);
+      const lb=document.createElement("button");lb.type="button";lb.className="lotebtn";lb.textContent="+";lb.title="Lotes com desconto";lb.setAttribute("aria-label","Adicionar lote com desconto de "+(p.titulo||p.nome));lb.onclick=()=>abrirLotes(p);
+      bx.append(eb,lb);wr.appendChild(bx)}
     box.appendChild(wr);
   });
   const n=selected().length;$("selCount").textContent=n?n+" de "+MAX+" selecionados":"Nenhum produto selecionado";
@@ -908,7 +934,7 @@ function salvarLotesSite(){filaLotes=filaLotes.then(async()=>{
 }).catch(()=>setStatus("Não foi possível salvar os lotes. Verifique a conexão.",true));return filaLotes}
 /* Preços editados no site: dados/precos.enc.json (criptografado), por SKU, vale mais que o arquivo do mês.
    Produtos novos sem preço vêm de dados/novos.json (sem preços). */
-const PRECOS_ARQ="dados/precos.enc.json",CAMPOS_SITE=["titulo","tabela","cx1","cx2","extraQtd","extraPreco"];
+const PRECOS_ARQ="dados/precos.enc.json",CAMPOS_SITE=["titulo","tabela","cx1","cx2","extraQtd","extraPreco","st","gramas","porUnidade","marca","categoria","unidade","infoCaixa","validadeProd","ativo"];
 function editaSite(){return STATIC&&!!ghToken&&!!chaveSite}
 async function lerNovosSite(){
   try{const r=await fetch("dados/novos.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
@@ -961,6 +987,28 @@ $("loteAdd").onclick=()=>{const p=produtos.find(q=>q.id===loteP);if(!p)return;co
   if(!val||!(pr>0)){setStatus("Informe a data de validade e o preço do lote.",true);return}
   gravarLotes(p,[...(p.lotes||[]),{validade:val,preco:Math.round(pr*100)/100}]);$("loteVal").value="";$("lotePreco").value=""};
 $("loteFechar").onclick=()=>$("loteDlg").close();
+// Editar item (nome e preços) direto da lista do story
+let itemP=null;const IT_CAMPOS=[["itTabela","tabela","num"],["itCx1","cx1","num"],["itCx2","cx2","num"],["itQtd","extraQtd","qtd"],["itExtra","extraPreco","num"]];
+const IT_TXT=[["itUnid","unidade"],["itValid","validadeProd"],["itInfo","infoCaixa"]];
+function opcoes(sel,lista,atual){sel.textContent="";lista.forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;if(v===atual)o.selected=true;sel.appendChild(o)})}
+function abrirItem(p){itemP=p.id;$("itemMsg").textContent="";$("itemProd").textContent="SKU "+p.sku+" · R$/kg, 28 dias, sem ST";$("itemImg").src=imgUrl(p)||"";$("itNome").value=p.titulo||p.nome||"";
+  IT_CAMPOS.forEach(([id,f,k])=>{$(id).value=p[f]==null?"":k==="num"?num(p[f]):String(p[f])});
+  opcoes($("itMarca"),[["","Outra"],...MARCAS.map(m=>[m,m])],marcaDe(p));opcoes($("itCat"),CATS.map(c=>[c,c]),CATS.includes(p.categoria)?p.categoria:CATS[0]);
+  const t=stDe(p);$("itSt").value=t==null?"":num(t);const g=pesoUn(p);$("itPeso").value=g?String(g).replace(".",","):"";$("itPorUn").checked=usaUn(p);$("itAtivo").checked=p.ativo!==false;
+  IT_TXT.forEach(([id,f])=>$(id).value=p[f]||"");$("itemDlg").showModal()}
+$("itemSalvar").onclick=()=>{const p=produtos.find(q=>q.id===itemP);if(!p)return;const patch={};
+  const nm=$("itNome").value.trim();if(nm&&nm!==(p.titulo||""))patch.titulo=nm;
+  for(const [id,f,k] of IT_CAMPOS){const t=$(id).value.trim();let v=null;
+    if(t){v=k==="num"?parseNum(t):parseInt(t,10);if(v==null||!isFinite(v)||v<=0){$("itemMsg").textContent="Confira o valor de "+$(id).parentNode.firstChild.textContent.trim()+".";$("itemMsg").className="lotemsg err";return}}
+    if(v!==(p[f]??null))patch[f]=v}
+  const mk=$("itMarca").value;if(mk!==marcaDe(p))patch.marca=mk;const ct=$("itCat").value;if(ct!==p.categoria)patch.categoria=ct;
+  const stv=parseNum($("itSt").value);if(stv!==stDe(p))patch.st=stv;
+  const g=parseNum($("itPeso").value);const on=!!g&&$("itPorUn").checked;if((g||null)!==(pesoUn(p)||null))patch.gramas=g;if(on!==usaUn(p))patch.porUnidade=on;
+  if(("gramas" in patch||"porUnidade" in patch)){const k=String(p.sku||p.id);if(unCfg[k]){delete unCfg[k];store.set("unCfg",unCfg)}}
+  const at=$("itAtivo").checked;if(at!==(p.ativo!==false))patch.ativo=at;
+  IT_TXT.forEach(([id,f])=>{const v=$(id).value.trim();if(v!==(p[f]||""))patch[f]=v});
+  $("itemDlg").close();if(Object.keys(patch).length){if(!STATIC)Object.assign(p,patch);salvar(p,patch);renderList();renderTable(true);draw()}};
+$("itemFechar").onclick=()=>$("itemDlg").close();
 
 /* ---------- Download ---------- */
 $("baixar").onclick=async()=>{
@@ -1048,7 +1096,7 @@ function unCel(td,p){
 }
 function stCel(td,p){
   const t=stDe(p);
-  if(canEdit){const i=document.createElement("input");i.className="num";i.inputMode="decimal";i.style.width="64px";i.id="in-"+p.id+"-st";i.setAttribute("aria-label","ST em % de "+(p.titulo||p.nome));i.value=t==null?"":num(t);
+  if(canEdit||editaSite()){const i=document.createElement("input");i.className="num";i.inputMode="decimal";i.style.width="64px";i.id="in-"+p.id+"-st";i.setAttribute("aria-label","ST em % de "+(p.titulo||p.nome));i.value=t==null?"":num(t);
     i.onchange=()=>{const n=parseNum(i.value);i.value=n==null?"":num(n);salvar(p,{st:n})};td.appendChild(i);return}
   const s=document.createElement("span");s.className="stpct";s.textContent=t==null?"–":num(t)+"%";td.appendChild(s);
 }
@@ -1077,8 +1125,8 @@ function row(p){
   if(p.nome&&p.nome!==p.titulo){const s=document.createElement("div");s.className="hint";s.style.paddingLeft="8px";s.textContent=p.nome;nm.appendChild(s)}
   const fx=fixoPrazo(p);if(fx){const s=document.createElement("div");s.className="hint";s.style.paddingLeft="8px";s.style.fontWeight="700";
     s.textContent=fx?"Mesmo preço em qualquer prazo":"";nm.appendChild(s)}
-  const mc=cell(tr,"cat");const ms=document.createElement("select");ms.id="marca-"+p.id;ms.disabled=!canEdit;ms.setAttribute("aria-label","Marca");["",...MARCAS].forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=m||"Outra";if(m===marcaDe(p))o.selected=true;ms.appendChild(o)});ms.onchange=()=>salvar(p,{marca:ms.value});mc.appendChild(ms);
-  const cc=cell(tr,"cat");const cs=document.createElement("select");cs.id="cat-"+p.id;cs.disabled=!canEdit;cs.setAttribute("aria-label","Categoria");CATS.forEach(c=>{const o=document.createElement("option");o.textContent=c;if(c===p.categoria)o.selected=true;cs.appendChild(o)});cs.onchange=()=>salvar(p,{categoria:cs.value});cc.appendChild(cs);
+  const mc=cell(tr,"cat");const ms=document.createElement("select");ms.id="marca-"+p.id;ms.disabled=!(canEdit||editaSite());ms.setAttribute("aria-label","Marca");["",...MARCAS].forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=m||"Outra";if(m===marcaDe(p))o.selected=true;ms.appendChild(o)});ms.onchange=()=>salvar(p,{marca:ms.value});mc.appendChild(ms);
+  const cc=cell(tr,"cat");const cs=document.createElement("select");cs.id="cat-"+p.id;cs.disabled=!(canEdit||editaSite());cs.setAttribute("aria-label","Categoria");CATS.forEach(c=>{const o=document.createElement("option");o.textContent=c;if(c===p.categoria)o.selected=true;cs.appendChild(o)});cs.onchange=()=>salvar(p,{categoria:cs.value});cc.appendChild(cs);
   stCel(cell(tr,"n"),p);
   unCel(cell(tr),p);
   precoCel(cell(tr,"n"),p,"tabela","Tabela");
@@ -1094,7 +1142,7 @@ function row(p){
   la.forEach(l=>{const d=document.createElement("div");d.className="lotecel";const v=Number(l.preco),c=comST(v,p);d.innerHTML="<span>Val. "+dataBR(l.validade)+"</span> "+(c==null||stTab==="sem"?"<b>"+brl(unT(v,p))+"</b>":stTab==="com"?"<b>"+brl(unT(c,p))+"</b> <small>c/ ST</small>":brl(unT(v,p))+" <small>s/ ST</small> · <b>"+brl(unT(c,p))+"</b> <small>c/ ST</small>");lc.appendChild(d)});
   if(podeLotes()){const b=document.createElement("button");b.type="button";b.className="btn lotemais";b.textContent=la.length?"+ / editar":"+ Lote";b.setAttribute("aria-label","Lotes com desconto de "+(p.titulo||p.nome));b.onclick=()=>abrirLotes(p);lc.appendChild(b)}
   else if(!la.length)lc.textContent="—";
-  const at=cell(tr);const ck=document.createElement("input");ck.type="checkbox";ck.id="ativo-"+p.id;ck.checked=p.ativo!==false;ck.disabled=!canEdit;ck.style.width="auto";ck.setAttribute("aria-label","Disponível para o story");ck.onchange=()=>salvar(p,{ativo:ck.checked});at.appendChild(ck);
+  const at=cell(tr);const ck=document.createElement("input");ck.type="checkbox";ck.id="ativo-"+p.id;ck.checked=p.ativo!==false;ck.disabled=!(canEdit||editaSite());ck.style.width="auto";ck.setAttribute("aria-label","Disponível para o story");ck.onchange=()=>salvar(p,{ativo:ck.checked});at.appendChild(ck);
   const ac=cell(tr);
   if(canEdit){const box=document.createElement("div");box.className="rowact";const del=document.createElement("button");del.type="button";del.textContent="Excluir";
     del.onclick=()=>{box.textContent="";const c=document.createElement("span");c.className="confirm";c.textContent="Excluir?";const y=document.createElement("button");y.type="button";y.textContent="Sim";y.style.color="var(--brand)";y.onclick=async()=>{try{await db.doc("produtos/"+p.id).delete();saved("Excluído")}catch(e){setStatus("Não foi possível excluir.",true)}};const no=document.createElement("button");no.type="button";no.textContent="Não";no.onclick=()=>renderTable();c.append(y,no);box.appendChild(c)};
