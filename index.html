@@ -223,7 +223,7 @@ tr.inativo td{opacity:.45}
     <label for="itValid">Validade do produto<input id="itValid" placeholder="Ex.: Data longa"></label>
     <label class="full" for="itInfo">Informação da caixa<input id="itInfo" placeholder="Ex.: 2 peças por caixa"></label>
   </div><p class="lotemsg" id="itemMsg" role="status"></p></div>
-  <div class="dfoot"><button class="btn" type="button" id="itemFechar">Cancelar</button>&nbsp;<button class="primary" type="button" id="itemSalvar">Salvar</button></div>
+  <div class="dfoot"><button class="primary" type="button" id="itemSalvar">Pronto</button></div>
 </dialog>
 <div class="wrap">
   <header class="top">
@@ -344,7 +344,7 @@ const GRAMAS={"39494":180,"39495":180,"39592":180,"44176":180,"44177":180,"99069
 // Opção por produto (08/12, Thiago): "preço por unidade" ligado/desligado e peso da unidade.
 // Na página com login de edição fica salvo para todos (campos gramas e porUnidade); no site fica salvo neste aparelho.
 let unCfg=store.get("unCfg",{})||{};
-function cfgUn(p){return unCfg[String(p&&p.sku||"")]||{}}
+function cfgUn(p){const k=String(p&&p.sku||"");if(typeof unServ!=="undefined"&&unServ.has(k))return {};return unCfg[k]||{}}
 function gramasNome(p){const m=/(\d+(?:[.,]\d+)?)\s*g\b/i.exec(p.titulo||"")||/(\d+(?:[.,]\d+)?)\s*g\b/i.exec(p.nome||"");if(m){const g=parseFloat(m[1].replace(",","."));if(g>0&&g<1000)return g}return GRAMAS[String(p.sku||"")]||null}
 function pesoUn(p){if(!p)return null;const c=cfgUn(p);if(c.g)return c.g;if(p.gramas!=null&&p.gramas!==""&&isFinite(Number(p.gramas))&&Number(p.gramas)>0)return Number(p.gramas);return gramasNome(p)}
 function usaUn(p){const c=cfgUn(p);const on=c.on!=null?c.on:p&&p.porUnidade!=null?!!p.porUnidade:!!gramasNome(p);return on&&!!pesoUn(p)}
@@ -913,22 +913,32 @@ const GH_REPO="thiagoawsjc/jornal-de-ofertas",LOTES_ARQ="dados/lotes.enc.json";
 let chaveSite=null,encBase=null,ghToken=store.get("ghToken","");
 function podeLotes(){return canEdit||(STATIC&&!!ghToken&&!!chaveSite)}
 async function lerLotesSite(){
-  try{const r=await fetch(LOTES_ARQ+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const enc=await r.json();const j=await abrir(chaveSite,enc);const m=j.lotes||{};
-    produtos.forEach(p=>{const l=m[String(p.sku||p.id)];if(l)p.lotes=l})}catch(e){}
+  try{const enc=await lerArqServ(LOTES_ARQ);if(!enc)return;const j=await abrir(chaveSite,enc);const m=j.lotes||{};
+    produtos.forEach(p=>{const k=String(p.sku||p.id);if(lotesPend.has(k))return;if(m[k])p.lotes=m[k];else delete p.lotes})}catch(e){}
 }
+/* Leitura do servidor: com a chave, direto do GitHub (sem esperar a publicação do site); sem a chave, do site. */
+const etags={},cacheArq={};
+async function lerArqServ(arq){
+  if(ghToken){try{const h={"Accept":"application/vnd.github.raw+json"};if(etags[arq])h["If-None-Match"]=etags[arq];
+    const r=await fetch("https://api.github.com/repos/"+GH_REPO+"/contents/"+arq+"?ref=main",{headers:{...h,"Authorization":"Bearer "+ghToken},cache:"no-store"});
+    if(r.status===304)return cacheArq[arq];if(r.status===404)return null;
+    if(r.ok){etags[arq]=r.headers.get("ETag");cacheArq[arq]=await r.json();return cacheArq[arq]}}catch(e){}}
+  const r=await fetch(arq+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)return null;return r.json()}
 async function gh(path,opt){const r=await fetch("https://api.github.com/repos/"+GH_REPO+path,{...opt,headers:{"Accept":"application/vnd.github+json","Authorization":"Bearer "+ghToken,...(opt&&opt.headers||{})}});return r}
-let filaLotes=Promise.resolve();
-function salvarLotesSite(){filaLotes=filaLotes.then(async()=>{
+let filaLotes=Promise.resolve();const lotesPend=new Set();
+function lerConteudo(gj){return JSON.parse(new TextDecoder().decode(b64d(gj.content.replace(/\s/g,""))))}
+function salvarLotesSite(p){const sku=String(p.sku||p.id);lotesPend.add(sku);filaLotes=filaLotes.then(async()=>{
   setStatus("Salvando lotes no site…");
-  const h=hojeISO();const m={};produtos.forEach(p=>{const l=(p.lotes||[]).filter(x=>x.validade>=h);if(l.length)m[String(p.sku||p.id)]=l});
-  const iv=crypto.getRandomValues(new Uint8Array(12));
-  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},chaveSite,new TextEncoder().encode(JSON.stringify({atualizado:new Date().toISOString(),lotes:m})));
-  const conteudo=JSON.stringify({...encBase,iv:b64e(iv),data:b64e(ct)});
-  for(let t=0;t<2;t++){
-    const g=await gh("/contents/"+LOTES_ARQ+"?ref=main");const sha=g.ok?(await g.json()).sha:undefined;
+  const h=hojeISO();
+  for(let t=0;t<3;t++){
+    const g=await gh("/contents/"+LOTES_ARQ+"?ref=main");let sha,m={};
+    if(g.ok){const gj=await g.json();sha=gj.sha;try{m=(await abrir(chaveSite,lerConteudo(gj))).lotes||{}}catch(e){}}
+    const l=(p.lotes||[]).filter(x=>x.validade>=h);if(l.length)m[sku]=l;else delete m[sku];
+    Object.keys(m).forEach(k=>{m[k]=(m[k]||[]).filter(x=>x.validade>=h);if(!m[k].length)delete m[k]});
+    const conteudo=await cifrar({atualizado:new Date().toISOString(),lotes:m});
     if(!g.ok&&g.status!==404){setStatus(g.status===401||g.status===403?"A chave do GitHub não foi aceita. Cole a chave de novo em “Cadastro de lotes”.":"Não foi possível salvar os lotes agora. Tente de novo.",true);return}
     const r=await gh("/contents/"+LOTES_ARQ,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Lotes com desconto (cadastro pelo site)",content:btoa(conteudo),branch:"main",...(sha?{sha}:{})})});
-    if(r.ok){setStatus("Lotes salvos. Os vendedores veem em 1 a 2 minutos.");return}
+    if(r.ok){lotesPend.delete(sku);setStatus("Lotes salvos.");return}
     if(r.status!==409&&r.status!==422){setStatus(r.status===401||r.status===403?"A chave do GitHub não tem permissão para gravar. Veja “Cadastro de lotes”.":"Não foi possível salvar os lotes agora. Tente de novo.",true);return}
   }
   setStatus("Não foi possível salvar os lotes agora. Tente de novo.",true);
@@ -942,28 +952,29 @@ async function lerNovosSite(){
     const tem=new Set(produtos.map(p=>String(p.sku||p.id)));
     (j.produtos||[]).forEach(p=>{const id=String(p.sku);if(!tem.has(id)){produtos.push({id,...p});tem.add(id)}})}catch(e){}
 }
+const precosPend=new Set(),unServ=new Set();
 async function lerPrecosSite(){
-  try{const r=await fetch(PRECOS_ARQ+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await abrir(chaveSite,await r.json());const m=j.precos||{};
-    produtos.forEach(p=>{const a=m[String(p.sku||p.id)];if(a)Object.assign(p,a)})}catch(e){}
+  try{const enc=await lerArqServ(PRECOS_ARQ);if(!enc)return;const j=await abrir(chaveSite,enc);const m=j.precos||{};
+    produtos.forEach(p=>{const k=String(p.sku||p.id);const a=m[k];if(!a||precosPend.has(k))return;Object.assign(p,a);if("gramas" in a||"porUnidade" in a)unServ.add(k)})}catch(e){}
 }
 let filaPrecos=Promise.resolve();
-function salvarPrecoSite(p,patch){Object.assign(p,patch);const sku=String(p.sku||p.id);
+function salvarPrecoSite(p,patch){Object.assign(p,patch);const sku=String(p.sku||p.id);precosPend.add(sku);if("gramas" in patch||"porUnidade" in patch)unServ.add(sku);
   filaPrecos=filaPrecos.then(async()=>{
     setStatus("Salvando…");
     for(let t=0;t<3;t++){
       const g=await gh("/contents/"+PRECOS_ARQ+"?ref=main");
       if(!g.ok&&g.status!==404){setStatus(g.status===401||g.status===403?"A chave do GitHub não foi aceita.":"Não foi possível salvar agora. Tente de novo.",true);return}
-      let m={},sha;if(g.ok){const gj=await g.json();sha=gj.sha;try{const enc=JSON.parse(decodeURIComponent(escape(atob(gj.content.replace(/\s/g,"")))));m=(await abrir(chaveSite,enc)).precos||{}}catch(e){}}
+      let m={},sha;if(g.ok){const gj=await g.json();sha=gj.sha;try{m=(await abrir(chaveSite,lerConteudo(gj))).precos||{}}catch(e){}}
       m[sku]={...(m[sku]||{}),...patch};
       const conteudo=await cifrar({atualizado:new Date().toISOString(),precos:m});
       const r=await gh("/contents/"+PRECOS_ARQ,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Preços (edição pelo site)",content:btoa(conteudo),branch:"main",...(sha?{sha}:{})})});
-      if(r.ok){saved("Salvo");setStatus("Salvo. Os vendedores veem em 1 a 2 minutos.");return}
+      if(r.ok){precosPend.delete(sku);saved("Salvo");setStatus("Salvo.");return}
       if(r.status!==409&&r.status!==422){setStatus(r.status===401||r.status===403?"A chave do GitHub não tem permissão para gravar.":"Não foi possível salvar agora. Tente de novo.",true);return}
     }
     setStatus("Não foi possível salvar agora. Tente de novo.",true);
   }).catch(()=>setStatus("Não foi possível salvar. Verifique a conexão.",true));
   renderList();renderTable();draw();return filaPrecos}
-function gravarLotes(p,lotes){p.lotes=lotes;renderLotes();renderList();renderTable(true);draw();if(STATIC)salvarLotesSite();else salvar(p,{lotes})}
+function gravarLotes(p,lotes){p.lotes=lotes;renderLotes();renderList();renderTable(true);draw();if(STATIC)salvarLotesSite(p);else salvar(p,{lotes})}
 // Janela para colar a chave do GitHub
 function abrirAcessoLotes(){$("ghToken").value="";$("ghMsg").textContent=ghToken?"Cadastro de lotes liberado para todos que têm a senha.":"";$("ghTirar").hidden=!ghToken;$("ghDlg").showModal()}
 const CHAVE_ARQ="dados/chave.enc.json";
@@ -997,7 +1008,7 @@ function abrirItem(p){itemP=p.id;$("itemMsg").textContent="";$("itemProd").textC
   opcoes($("itMarca"),[["","Outra"],...MARCAS.map(m=>[m,m])],marcaDe(p));opcoes($("itCat"),CATS.map(c=>[c,c]),CATS.includes(p.categoria)?p.categoria:CATS[0]);
   const t=stDe(p);$("itSt").value=t==null?"":num(t);const g=pesoUn(p);$("itPeso").value=g?String(g).replace(".",","):"";$("itPorUn").checked=usaUn(p);$("itAtivo").checked=p.ativo!==false;
   IT_TXT.forEach(([id,f])=>$(id).value=p[f]||"");$("itemDlg").showModal()}
-$("itemSalvar").onclick=()=>{const p=produtos.find(q=>q.id===itemP);if(!p)return;const patch={};
+function salvarItem(fechar){const p=produtos.find(q=>q.id===itemP);if(!p)return;const patch={};$("itemMsg").textContent="";
   const nm=$("itNome").value.trim();if(nm&&nm!==(p.titulo||""))patch.titulo=nm;
   for(const [id,f,k] of IT_CAMPOS){const t=$(id).value.trim();let v=null;
     if(t){v=k==="num"?parseNum(t):parseInt(t,10);if(v==null||!isFinite(v)||v<=0){$("itemMsg").textContent="Confira o valor de "+$(id).parentNode.firstChild.textContent.trim()+".";$("itemMsg").className="lotemsg err";return}}
@@ -1008,8 +1019,9 @@ $("itemSalvar").onclick=()=>{const p=produtos.find(q=>q.id===itemP);if(!p)return
   if(("gramas" in patch||"porUnidade" in patch)){const k=String(p.sku||p.id);if(unCfg[k]){delete unCfg[k];store.set("unCfg",unCfg)}}
   const at=$("itAtivo").checked;if(at!==(p.ativo!==false))patch.ativo=at;
   IT_TXT.forEach(([id,f])=>{const v=$(id).value.trim();if(v!==(p[f]||""))patch[f]=v});
-  $("itemDlg").close();if(Object.keys(patch).length){if(!STATIC)Object.assign(p,patch);salvar(p,patch);renderList();renderTable(true);draw()}};
-$("itemFechar").onclick=()=>$("itemDlg").close();
+  if(fechar)$("itemDlg").close();if(Object.keys(patch).length){if(!STATIC)Object.assign(p,patch);salvar(p,patch);renderList();renderTable(true);draw()}}
+$("itemSalvar").onclick=()=>salvarItem(true);$("itemDlg").addEventListener("change",()=>salvarItem(false));
+
 
 /* ---------- Download ---------- */
 $("baixar").onclick=async()=>{
@@ -1155,7 +1167,7 @@ $("novo").onclick=async()=>{
   try{await ref.set({sku:"",nome:"",titulo:"NOVO PRODUTO",categoria:CATS[0],tabela:null,cx1:null,cx2:null,extraQtd:null,extraPreco:null,img:"",ativo:true,ordem:Date.now()});saved("Produto criado. Preencha a linha.")}catch(e){setStatus("Não foi possível criar o produto.",true)}
 };
 
-function setStatus(m,err){const lm=$("loteMsg");if(lm&&$("loteDlg").open){lm.textContent=m||"";lm.className="lotemsg"+(err?" err":"")}const s=$("status");s.textContent=m||"";s.className="status"+(err?" err":"")}
+function setStatus(m,err){const im=$("itemMsg");if(im&&$("itemDlg").open){im.textContent=m||"";im.className="lotemsg"+(err?" err":"")}const lm=$("loteMsg");if(lm&&$("loteDlg").open){lm.textContent=m||"";lm.className="lotemsg"+(err?" err":"")}const s=$("status");s.textContent=m||"";s.className="status"+(err?" err":"")}
 function applyCfg(){}
 
 /* ---------- Senha (site aberto) ---------- */
@@ -1192,8 +1204,11 @@ renderPrazoUI();renderChips();renderList();fillFields();draw();
       if(j.config){cfg={...cfg,...j.config};applyCfg()}
       setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
     }catch(e){setStatus("Não foi possível carregar os produtos. Verifique a conexão e recarregue a página.",true)}
-    await lerNovosSite();await lerPrecosSite();produtos.sort((a,b)=>(a.ordem||0)-(b.ordem||0));
-    await lerLotesSite();await lerChaveSite();atualizaAcessoLotes();
+    await lerNovosSite();produtos.sort((a,b)=>(a.ordem||0)-(b.ordem||0));
+    await lerChaveSite();await lerPrecosSite();await lerLotesSite();atualizaAcessoLotes();
+    const atualizar=async()=>{if(document.hidden||document.querySelector("dialog[open]")||(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))return;
+      const antes=JSON.stringify(produtos);await lerPrecosSite();await lerLotesSite();if(JSON.stringify(produtos)!==antes){renderList();renderTable();draw()}};
+    setInterval(atualizar,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)atualizar()});
     setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
     fillFields();renderChips();renderList();renderTable();draw();return}
   if(!c||!c.use){setStatus("Abra esta página no Claude para carregar os produtos.",true);renderTable();return}
