@@ -906,6 +906,36 @@ function salvarLotesSite(){filaLotes=filaLotes.then(async()=>{
   }
   setStatus("Não foi possível salvar os lotes agora. Tente de novo.",true);
 }).catch(()=>setStatus("Não foi possível salvar os lotes. Verifique a conexão.",true));return filaLotes}
+/* Preços editados no site: dados/precos.enc.json (criptografado), por SKU, vale mais que o arquivo do mês.
+   Produtos novos sem preço vêm de dados/novos.json (sem preços). */
+const PRECOS_ARQ="dados/precos.enc.json",CAMPOS_SITE=["titulo","tabela","cx1","cx2","extraQtd","extraPreco"];
+function editaSite(){return STATIC&&!!ghToken&&!!chaveSite}
+async function lerNovosSite(){
+  try{const r=await fetch("dados/novos.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
+    const tem=new Set(produtos.map(p=>String(p.sku||p.id)));
+    (j.produtos||[]).forEach(p=>{const id=String(p.sku);if(!tem.has(id)){produtos.push({id,...p});tem.add(id)}})}catch(e){}
+}
+async function lerPrecosSite(){
+  try{const r=await fetch(PRECOS_ARQ+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await abrir(chaveSite,await r.json());const m=j.precos||{};
+    produtos.forEach(p=>{const a=m[String(p.sku||p.id)];if(a)Object.assign(p,a)})}catch(e){}
+}
+let filaPrecos=Promise.resolve();
+function salvarPrecoSite(p,patch){Object.assign(p,patch);const sku=String(p.sku||p.id);
+  filaPrecos=filaPrecos.then(async()=>{
+    setStatus("Salvando…");
+    for(let t=0;t<3;t++){
+      const g=await gh("/contents/"+PRECOS_ARQ+"?ref=main");
+      if(!g.ok&&g.status!==404){setStatus(g.status===401||g.status===403?"A chave do GitHub não foi aceita.":"Não foi possível salvar agora. Tente de novo.",true);return}
+      let m={},sha;if(g.ok){const gj=await g.json();sha=gj.sha;try{const enc=JSON.parse(decodeURIComponent(escape(atob(gj.content.replace(/\s/g,"")))));m=(await abrir(chaveSite,enc)).precos||{}}catch(e){}}
+      m[sku]={...(m[sku]||{}),...patch};
+      const conteudo=await cifrar({atualizado:new Date().toISOString(),precos:m});
+      const r=await gh("/contents/"+PRECOS_ARQ,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Preços (edição pelo site)",content:btoa(conteudo),branch:"main",...(sha?{sha}:{})})});
+      if(r.ok){saved("Salvo");setStatus("Salvo. Os vendedores veem em 1 a 2 minutos.");return}
+      if(r.status!==409&&r.status!==422){setStatus(r.status===401||r.status===403?"A chave do GitHub não tem permissão para gravar.":"Não foi possível salvar agora. Tente de novo.",true);return}
+    }
+    setStatus("Não foi possível salvar agora. Tente de novo.",true);
+  }).catch(()=>setStatus("Não foi possível salvar. Verifique a conexão.",true));
+  renderList();renderTable();draw();return filaPrecos}
 function gravarLotes(p,lotes){p.lotes=lotes;renderLotes();renderList();renderTable(true);draw();if(STATIC)salvarLotesSite();else salvar(p,{lotes})}
 // Janela para colar a chave do GitHub
 function abrirAcessoLotes(){$("ghToken").value="";$("ghMsg").textContent=ghToken?"Cadastro de lotes liberado para todos que têm a senha.":"";$("ghTirar").hidden=!ghToken;$("ghDlg").showModal()}
@@ -924,7 +954,7 @@ $("ghTirar").onclick=async()=>{$("ghMsg").textContent="Desligando…";
   try{const g=await gh("/contents/"+CHAVE_ARQ+"?ref=main");if(g.ok){const sha=(await g.json()).sha;await gh("/contents/"+CHAVE_ARQ,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Cadastro de lotes desligado",sha,branch:"main"})})}}catch(e){}
   ghToken="";try{localStorage.removeItem("ghToken")}catch(e){}$("ghDlg").close();atualizaAcessoLotes();renderList();renderTable(true);setStatus("Cadastro de lotes desligado. Para garantir, apague também a chave no GitHub.")};
 $("ghFechar").onclick=()=>$("ghDlg").close();$("lotesAcesso").onclick=abrirAcessoLotes;
-function atualizaAcessoLotes(){const b=$("lotesAcessoBox");if(!b)return;b.hidden=!(STATIC&&chaveSite);$("lotesAcesso").textContent=ghToken?"Cadastro de lotes: liberado":"Liberar cadastro de lotes";b.hidden=!(STATIC&&chaveSite)||(!!ghToken&&!store.get("ghToken",""))}
+function atualizaAcessoLotes(){if(STATIC)$("editHint").textContent=editaSite()?"Clique no preço para alterar.":"";const b=$("lotesAcessoBox");if(!b)return;b.hidden=!(STATIC&&chaveSite);$("lotesAcesso").textContent=ghToken?"Cadastro de lotes: liberado":"Liberar cadastro de lotes";b.hidden=!(STATIC&&chaveSite)||(!!ghToken&&!store.get("ghToken",""))}
 function abrirLotes(p){loteP=p.id;$("loteMsg").textContent="";$("loteProd").textContent=(p.titulo||p.nome)+" · SKU "+p.sku+" · 1 cx "+brl(p.cx1!=null?p.cx1:p.tabela)+"/kg";$("loteImg").src=imgUrl(p)||"";$("loteVal").value="";$("lotePreco").value="";renderLotes();$("loteDlg").showModal()}
 function numBR(t){const pv=String(t).replace(/[^\d,.]/g,"");return Number(pv.includes(",")?pv.replace(/\./g,"").replace(",","."):pv)}
 $("loteAdd").onclick=()=>{const p=produtos.find(q=>q.id===loteP);if(!p)return;const val=$("loteVal").value;const pr=numBR($("lotePreco").value);
@@ -953,6 +983,7 @@ $("baixar").onclick=async()=>{
 let savedT;
 function saved(msg){$("savedMsg").textContent=msg;clearTimeout(savedT);savedT=setTimeout(()=>$("savedMsg").textContent="",2500)}
 async function salvar(p,patch){
+  if(editaSite()){const q={};Object.keys(patch).forEach(k=>{if(CAMPOS_SITE.includes(k))q[k]=patch[k]});if(Object.keys(q).length)salvarPrecoSite(p,q);return}
   if(!db||!canEdit)return;
   try{await db.doc("produtos/"+p.id).update(patch);saved("Salvo")}catch(e){setStatus("Não foi possível salvar "+(p.titulo||p.nome)+". Verifique se você tem permissão de edição.",true)}
 }
@@ -978,7 +1009,7 @@ function renderTable(force){
 }
 function cell(tr,cls){const td=document.createElement("td");if(cls)td.className=cls;tr.appendChild(td);return td}
 function inp(p,field,kind,label){
-  const i=document.createElement("input");i.id="in-"+p.id+"-"+field;i.disabled=!canEdit;i.setAttribute("aria-label",label+" "+(p.titulo||p.nome));
+  const i=document.createElement("input");i.id="in-"+p.id+"-"+field;i.disabled=!(canEdit||(editaSite()&&CAMPOS_SITE.includes(field)));i.setAttribute("aria-label",label+" "+(p.titulo||p.nome));
   if(kind==="num"){i.className="num";i.inputMode="decimal";i.value=num(p[field])}else if(kind==="qtd"){i.className="qtd";i.inputMode="numeric";i.value=p[field]??""}else{i.value=p[field]??""}
   i.onchange=()=>{let v;if(kind==="num"){v=parseNum(i.value);i.value=num(v)}else if(kind==="qtd"){v=parseInt(i.value,10);v=isFinite(v)?v:null;i.value=v??""}else v=i.value.trim();if(v===(p[field]??(kind==="txt"?"":null)))return;salvar(p,{[field]:v})};
   return i;
@@ -1000,7 +1031,7 @@ function gradePreco(v,p,prazos,unico){
 }
 function precoCel(td,p,field,label){
   const v=p[field];
-  if(canEdit){td.appendChild(inp(p,field,"num",label+" (28 dias, sem ST)"));if(v==null)return;
+  if(canEdit||editaSite()){td.appendChild(inp(p,field,"num",label+" (28 dias, sem ST)"));if(v==null)return;
     td.appendChild(gradePreco(v,p,stTab==="sem"?[7,14,21]:PRAZOS,false));return}
   if(v==null)return;
   td.appendChild(prazoTab==="todos"?gradePreco(v,p,PRAZOS,false):gradePreco(v,p,[prazoTab],true));
@@ -1112,7 +1143,9 @@ renderPrazoUI();renderChips();renderList();fillFields();draw();
       if(j.config){cfg={...cfg,...j.config};applyCfg()}
       setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
     }catch(e){setStatus("Não foi possível carregar os produtos. Verifique a conexão e recarregue a página.",true)}
+    await lerNovosSite();await lerPrecosSite();produtos.sort((a,b)=>(a.ordem||0)-(b.ordem||0));
     await lerLotesSite();await lerChaveSite();atualizaAcessoLotes();
+    setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
     fillFields();renderChips();renderList();renderTable();draw();return}
   if(!c||!c.use){setStatus("Abra esta página no Claude para carregar os produtos.",true);renderTable();return}
   const [d,u,a,dl]=await Promise.all([c.use("db"),c.use("user"),c.use("assets"),c.use("downloads")]);
