@@ -23,6 +23,11 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 - O lote some sozinho depois da data de validade. O preço do lote não muda com o prazo; com ST marcado sai com ST; produto com gramagem mostra o preço da unidade.
 - **Cadastro direto no site:** o dono toca em "Liberar cadastro de lotes" uma vez e cola uma chave do GitHub (fine-grained, só o repositório `jornal-de-ofertas`, permissão Contents: Read and write). A chave fica em `dados/chave.enc.json`, criptografada com a senha dos preços. Assim, todos que entram com a senha veem o + e cadastram lotes, gravados em `dados/lotes.enc.json` (também criptografado). Lotes vencidos saem do arquivo na gravação seguinte. "Desligar o cadastro para todos" apaga o arquivo da chave. Se a senha vazar, apague a chave no GitHub e gere outra.
 
+## Produtos novos e preços pelo site
+
+- `dados/novos.json`: produtos do banco que ainda não estão no arquivo do mês (só nome, marca, categoria e foto, sem preço). Aparecem na tabela e no story junto com os outros; o arquivo do mês vale mais quando o mesmo SKU estiver nos dois.
+- Com o cadastro liberado (mesma chave do GitHub dos lotes), quem entra com a senha edita no site nome, tabela, 1 cx, 2 cx, quantidade e preço acima de N caixas (28 dias, sem ST). Fica em `dados/precos.enc.json`, criptografado com a senha, por SKU, e vale mais que o arquivo do mês.
+
 ## Preço da unidade e marcas sem prazo
 
 - Preço da unidade = preço do kg × gramas ÷ 1000. Na tabela, a coluna "Un. (g)" tem uma caixinha (preço por unidade) e o peso da unidade em gramas, por produto. Produto com gramagem no nome já vem marcado (lista `GRAMAS` ou gramagem lida do nome). Na página com edição fica salvo para todos (campos `gramas` e `porUnidade`); no site, neste aparelho. Na arte sai com "UN".
