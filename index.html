@@ -274,7 +274,7 @@ tr.inativo td{opacity:.45}
           <label for="fRodape">Seu contato (só neste aparelho)<input id="fRodape" maxlength="60" placeholder="Ex.: Pedidos (11) 9 9999-9999"></label>
           <fieldset class="prazosbox"><legend>Prazo de pagamento e ST na arte</legend>
             <div class="prazoschk" id="prazosArte"></div>
-            <div class="prazoschk stchk"><label><input type="checkbox" id="stArte">Preço com ST</label><label><input type="checkbox" id="oportArte">Oportunidades (lotes)</label></div>
+            <div class="prazoschk stchk"><label><input type="radio" name="stArteM" value="sem">Sem ST</label><label><input type="radio" name="stArteM" value="com">Com ST</label><label><input type="radio" name="stArteM" value="ambos">Sem e com ST</label><label><input type="checkbox" id="oportArte">Oportunidades (lotes)</label></div>
           </fieldset>
           <button class="primary" id="baixar" type="button">Baixar imagem do story</button>
           <p class="hint" id="baixarHint"></p>
@@ -358,12 +358,12 @@ let prazosArte=store.get("prazosArte2",[]).filter(d=>PRAZOS.includes(d));
 function prazoPrincipal(){return prazosArte.length?Math.min(...prazosArte):null}
 function paraArte(p){const M=prazoPrincipal();const g=gramasDe(p);const st=stNaArte(p);
   const conv=comSt=>{const o={...p};PRECO_CAMPOS.forEach(k=>{let v=M?noPrazo(p[k],M,p):p[k];if(comSt)v=comST(v,p);o[k]=g?porUn(v,p):v});return o};
-  const o=conv(st);if(st){o._sem=conv(false);o._st=true}
+  const dup=stDuplo(p);const o=conv(st);if(dup){o._sem=conv(false);o._st=true}
   o._extras=[];
   if(M){o._prazo=M;const b=bestTier(p);
-    if(b&&!fixoPrazo(p))o._extras=prazosArte.filter(d=>d!==M).sort((a,c)=>a-c).map(d=>{const v=noPrazo(b.v,d,p);return d+" DIAS "+brl(porUn(v,p))+(st?" / C/ ST "+brl(porUn(comST(v,p),p)):"")})}
+    if(b&&!fixoPrazo(p))o._extras=prazosArte.filter(d=>d!==M).sort((a,c)=>a-c).map(d=>{const v=noPrazo(b.v,d,p);return d+" DIAS "+(dup?brl(porUn(v,p))+" / C/ ST "+brl(porUn(comST(v,p),p)):brl(porUn(st?comST(v,p):v,p)))})}
   if(g)o.unidade="UN";
-  o._lotes=oportArte?lotesAtivos(p).slice().sort((a,b)=>a.preco-b.preco).slice(0,2).map(l=>{const v=Number(l.preco);const un=x=>g?porUn(x,p):x;return {val:l.validade,v:un(st?comST(v,p):v),v0:st?un(v):null}}):[];
+  o._lotes=oportArte?lotesAtivos(p).slice().sort((a,b)=>a.preco-b.preco).slice(0,2).map(l=>{const v=Number(l.preco);const un=x=>g?porUn(x,p):x;return {val:l.validade,v:un(st?comST(v,p):v),v0:dup?un(v):null}}):[];
   return o}
 let prazoTab=store.get("prazoTab","todos");
 /* ---------- ST (substituição tributária) ---------- */
@@ -380,9 +380,10 @@ function stDe(p){if(p&&p.st!=null&&p.st!==""&&isFinite(Number(p.st)))return Numb
 function comST(v,p){if(v==null||v==="")return null;const t=stDe(p);if(t==null)return null;return Math.round(Number(v)*(1+t/100)*100)/100}
 function aplicaST(p){const o={...p};PRECO_CAMPOS.forEach(k=>o[k]=comST(p[k],p));o._st=true;return o}
 // Arte: caixinha "Preço com ST" (desmarcada por padrão). Tabela: sem ST, com ST ou os dois.
-let stArte=!!store.get("stArte",false);
+let stArte=store.get("stArteM",null);if(!["sem","com","ambos"].includes(stArte))stArte=store.get("stArte",false)?"ambos":"sem";
 let stTab=store.get("stTab","ambos");if(!["sem","com","ambos"].includes(stTab))stTab="ambos";
-function stNaArte(p){return stArte&&stDe(p)!=null}
+function stNaArte(p){return stArte!=="sem"&&stDe(p)!=null}
+function stDuplo(p){return stArte==="ambos"&&stDe(p)!=null}
 /* ---------- Lotes com desconto (oportunidades) ---------- */
 // p.lotes = [{validade:"AAAA-MM-DD", preco: R$/kg sem ST}]. Vale até a data de validade; o preço do lote não muda com o prazo.
 function hojeISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
@@ -429,7 +430,7 @@ function renderList(){
     if(i>=0){const n=document.createElement("span");n.className="num";n.textContent=i+1;ph.appendChild(n)}
     const tx=document.createElement("span");
     const nm=document.createElement("span");nm.className="nm";nm.textContent=p.titulo||p.nome;nm.style.display="block";
-    const pr=document.createElement("span");pr.className="pr";const d=desc(p);const M=prazoPrincipal();const A=paraArte(p);pr.textContent="a partir de "+brl(best(A._sem||A))+(gramasDe(p)?" a unidade":"")+(M?" em "+M+" dias":"")+(A._st?" (c/ ST "+brl(best(A))+")":"")+(d>0?"  ·  -"+d+"%":"");if(best(A._sem||A)==null)pr.textContent="sem preço";pr.style.display="block";
+    const pr=document.createElement("span");pr.className="pr";const d=desc(p);const M=prazoPrincipal();const A=paraArte(p);pr.textContent="a partir de "+brl(best(A._sem||A))+(gramasDe(p)?" a unidade":"")+(M?" em "+M+" dias":"")+(A._st?" (c/ ST "+brl(best(A))+")":"")+(!A._st&&stNaArte(p)?" c/ ST":"")+(d>0?"  ·  -"+d+"%":"");if(best(A._sem||A)==null)pr.textContent="sem preço";pr.style.display="block";
     tx.append(nm,pr);
     const la=lotesAtivos(p);if(la.length){const t=document.createElement("span");t.className="lotetag";t.textContent="⚡ "+plural(la.length,"lote","lotes")+" · "+brl(Math.min(...la.map(l=>gramasDe(p)?porUn(Number(l.preco),p):Number(l.preco))));t.title="Oportunidade até "+dataBR(la[la.length-1].validade);tx.append(document.createElement("br"),t)}
     b.append(ph,tx);
@@ -769,7 +770,8 @@ function renderArte(ctx,est,A,tx,lay,rec){
   let areaTop;CUR.dry=true;ctx.save();areaTop=cab();ctx.restore();CUR.dry=false;
   // prazo de pagamento: uma faixa só, logo acima dos produtos
   const MP=prazoPrincipal();let pzBox=null;
-  if(MP&&n){const t="PAGAMENTO EM "+MP+" DIAS";ctx.font="900 46px Archivo";const tw=Math.min(W-120,ctx.measureText(t).width+70);pzBox={x:(W-tw)/2,y:areaTop+4,w:tw,h:64,t};areaTop+=82}
+  const soCom=stArte==="com"&&items.some(p=>stDe(p)!=null);
+  if((MP||soCom)&&n){const t=MP?"PAGAMENTO EM "+MP+" DIAS"+(soCom?" · COM ST":""):"PREÇOS COM ST";ctx.font="900 46px Archivo";const tw=Math.min(W-120,ctx.measureText(t).width+70);pzBox={x:(W-tw)/2,y:areaTop+4,w:tw,h:64,t};areaTop+=82}
   // produtos
   el(ctx,"produtos",{x:20,y:areaTop,w:W-40,h:areaBot-areaTop},()=>{
     if(!n){vazio(ctx,W,areaTop,areaBot,false);return}
@@ -1122,8 +1124,7 @@ function renderPrazoUI(){
     lb.append(i,document.createTextNode(d+" dias"));ck.appendChild(lb)});
   const sb=$("stChips");sb.textContent="";const sl=document.createElement("span");sl.className="lbl";sl.textContent="ST:";sb.appendChild(sl);
   [["ambos","Sem e com ST"],["sem","Sem ST"],["com","Com ST"]].forEach(([v,t])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t;b.setAttribute("aria-pressed",v===stTab);b.onclick=()=>{stTab=v;store.set("stTab",v);renderPrazoUI();renderTable(true)};sb.appendChild(b)});
-  $("stArte").checked=stArte;$("oportArte").checked=oportArte;$("oportArte").onchange=e=>{oportArte=e.target.checked;store.set("oportArte",oportArte);draw()};
-  $("stArte").onchange=e=>{stArte=e.target.checked;store.set("stArte",stArte);renderPrazoUI();renderList();draw()};
+  document.querySelectorAll('input[name="stArteM"]').forEach(r=>{r.checked=r.value===stArte;r.onchange=()=>{stArte=r.value;store.set("stArteM",stArte);renderPrazoUI();renderList();draw()}});$("oportArte").checked=oportArte;$("oportArte").onchange=e=>{oportArte=e.target.checked;store.set("oportArte",oportArte);draw()};
 }
 function row(p){
   const tr=document.createElement("tr");if(p.ativo===false)tr.className="inativo";
