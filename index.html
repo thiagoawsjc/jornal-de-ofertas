@@ -274,9 +274,9 @@ tr.inativo td{opacity:.45}
           </div>
         </div>
         <div class="panel fields">
-          <label for="fTitulo">Título<input id="fTitulo" maxlength="20"></label>
-          <label for="fSub">Texto acima do título<input id="fSub" maxlength="30"></label>
-          <label for="fSelo">Selo amarelo<input id="fSelo" maxlength="60"></label>
+          <label for="fTitulo" hidden>Título<input id="fTitulo" maxlength="20"></label>
+          <label for="fSub" hidden>Texto acima do título<input id="fSub" maxlength="30"></label>
+          <label for="fSelo" hidden>Selo amarelo<input id="fSelo" maxlength="60"></label>
           <label for="fValidade">Validade<input id="fValidade" maxlength="60"></label>
           <label for="fRodape">Seu contato (só neste aparelho)<input id="fRodape" maxlength="60" placeholder="Ex.: Pedidos (11) 9 9999-9999"></label>
           <fieldset class="prazosbox"><legend>Prazo de pagamento e ST na arte</legend>
@@ -703,8 +703,8 @@ async function carregarArte(){
   const imgs=await Promise.all(items.map(p=>loadImg(imgUrl(p))));
   try{await Promise.all([document.fonts.load("900 100px Archivo"),document.fonts.load("800 40px Archivo"),document.fonts.load("600 30px Archivo")])}catch(e){}
   const {T,marcas}=temaDe(items);
-  const logos=(await Promise.all(marcas.map(m=>loadImg(LOGOS[m]).then(i=>i&&{m,i})))).filter(Boolean);
-  return {items,imgs,T,logos};
+  const modelo=await loadImg(MODELO);
+  return {items,imgs,T,logos:[],modelo};
 }
 function textos(){return{sub:($("fSub").value||"").toUpperCase(),titulo:($("fTitulo").value||"OFERTAS").toUpperCase(),seloTxt:$("fSelo").value||"",val:$("fValidade").value,rod:$("fRodape").value}}
 function curtoCx(s){return s.replace(/CAIXAS/g,"CX").replace(/CAIXA/g,"CX")}
@@ -763,39 +763,39 @@ function fundoCartao(ctx,x,y,w,h,r,borda){
   if(borda){ctx.strokeStyle=borda;ctx.lineWidth=5;rr(ctx,x+2.5,y+2.5,w-5,h-5,r-2);ctx.stroke()}
 }
 function vazio(ctx,W,top,bot,escuro){ctx.fillStyle=escuro?"rgba(0,0,0,.06)":"rgba(255,255,255,.12)";rr(ctx,40,top,W-80,bot-top,30);ctx.fill();ctx.fillStyle=escuro?"#555":"#FFFFFF";ctx.font="700 40px Archivo";ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillText("Escolha os produtos na lista",W/2,(top+bot)/2)}
+const MODELO="img/modelo-encarte.jpg"; // encarte do Thiago (16/12): fundo, logos, título e barra Aproveite prontos
+const AREA={x:40,y:440,w:1000,bot:1662}; // espaço em branco do encarte
+function textoBarra(ctx,linhas,T){
+  // lado direito da barra azul do encarte (o "pagamento em 7 dias" original foi apagado)
+  const cx=800,cy=1802,mw=400;ctx.save();ctx.translate(cx,cy);ctx.transform(1,0,-0.12,1,0,0);ctx.textAlign="center";ctx.textBaseline="middle";
+  if(linhas.length===1){ctx.fillStyle="#FFD21F";fit(ctx,linhas[0],"900 {s}px Archivo",52,mw,20);ctx.fillText(linhas[0],0,3)}
+  else{ctx.fillStyle="#FFFFFF";fit(ctx,linhas[0],"900 {s}px Archivo",36,mw,16);ctx.fillText(linhas[0],0,-21);ctx.fillStyle="#FFD21F";fit(ctx,linhas[1],"900 {s}px Archivo",46,mw,16);ctx.fillText(linhas[1],0,23)}
+  ctx.restore();
+}
 function renderArte(ctx,est,A,tx,lay,rec){
   CUR={lay:lay||{},rec};if(rec)hits=[];
-  const {items,imgs,T}=A;const logos=[]; // sem logotipos das marcas na arte (pedido do Thiago): sobra espaço para os produtos
+  const {items,imgs,T,modelo}=A;
   const W=1080,H=1920;const n=items.length;
   ctx.clearRect(0,0,W,H);ctx.textAlign="left";ctx.textBaseline="alphabetic";
-  const barH=118,barY=H-barH-30;
-  let fy=barY-16;const valY=fy;if(tx.val)fy-=44;const rodY=fy;if(tx.rod)fy-=58;
-  const areaBot=fy+(tx.rod||tx.val?-6:-14);
-  fundoRaios(ctx,W,H,T,320);
-  // cabeçalho: primeiro só mede (dry), desenha depois dos produtos para ficar por cima
-  const cab=()=>linhaLogos(ctx,W,logos,cabecalhoLateral(ctx,W,T,tx),1);
-  let areaTop;CUR.dry=true;ctx.save();areaTop=cab();ctx.restore();CUR.dry=false;
-  // prazo de pagamento: uma faixa só, logo acima dos produtos
-  const MP=prazoPrincipal();let pzBox=null;
-  const soCom=stArte==="com"&&items.some(p=>stDe(p)!=null);
-  if((MP||soCom)&&n){const t=MP?"PAGAMENTO EM "+MP+" DIAS"+(soCom?" · COM ST":""):"PREÇOS COM ST";ctx.font="900 46px Archivo";const tw=Math.min(W-120,ctx.measureText(t).width+70);pzBox={x:(W-tw)/2,y:areaTop+4,w:tw,h:64,t};areaTop+=82}
-  // produtos
-  el(ctx,"produtos",{x:20,y:areaTop,w:W-40,h:areaBot-areaTop},()=>{
-    if(!n){vazio(ctx,W,areaTop,areaBot,false);return}
-    // todos os itens no mesmo cartão: foto à esquerda, nome e preços à direita (1 coluna até 4 itens, depois 2)
-    const hA=areaBot-areaTop;const cols=n<=4?1:2;const rows=Math.ceil(n/cols);const gap=20,pad=30;
+  if(modelo)ctx.drawImage(modelo,0,0,W,H);else fundoRaios(ctx,W,H,T,320);
+  let fy=AREA.bot;const valY=fy-8;if(tx.val)fy-=44;const rodY=fy-8;if(tx.rod)fy-=56;
+  const areaTop=AREA.y,areaBot=fy-(tx.rod||tx.val?4:0);
+  // produtos no espaço em branco
+  el(ctx,"produtos",{x:AREA.x,y:areaTop,w:AREA.w,h:areaBot-areaTop},()=>{
+    if(!n){vazio(ctx,W,areaTop,areaBot,true);return}
+    // foto à esquerda, nome e preços à direita (1 coluna até 4 itens, depois 2)
+    const hA=areaBot-areaTop;const cols=n<=4?1:2;const rows=Math.ceil(n/cols);const gap=16,pad=AREA.x+6;
     const cw=(W-pad*2-gap*(cols-1))/cols;const ch=Math.min(n===1?900:cols===1?620:1000,(hA-gap*(rows-1))/rows);
     const used=rows*ch+gap*(rows-1);const off=areaTop+Math.max(0,(hA-used)/2);
     items.forEach((p,i)=>{const c=i%cols,r=Math.floor(i/cols);let x=pad+c*(cw+gap),w=cw;const yy=off+r*(ch+gap);if(cols===2&&n%2===1&&i===n-1){x=pad;w=W-pad*2}card(ctx,p,imgs[i],x,yy,w,ch,T)});
   });
-  rodapeArte(ctx,W,barY,barH,T);
-  ctx.save();cab();ctx.restore();
-  if(pzBox)el(ctx,"prazo",pzBox,()=>{const b=pzBox;ctx.save();ctx.shadowColor="rgba(0,0,0,.3)";ctx.shadowBlur=14;ctx.shadowOffsetY=5;ctx.fillStyle=T.pill;rr(ctx,b.x,b.y,b.w,b.h,b.h/2);ctx.fill();ctx.restore();
-    ctx.lineWidth=5;ctx.strokeStyle=T.price;rr(ctx,b.x+2.5,b.y+2.5,b.w-5,b.h-5,b.h/2-2);ctx.stroke();
-    ctx.fillStyle=T.name;ctx.textAlign="center";ctx.textBaseline="middle";fit(ctx,b.t,"900 {s}px Archivo",46,b.w-50,20);ctx.fillText(b.t,W/2,b.y+b.h/2+2);ctx.textAlign="left";ctx.textBaseline="alphabetic"});
+  // prazo de pagamento (uma vez só) no lado direito da barra azul
+  const MP=prazoPrincipal();const soCom=stArte==="com"&&items.some(p=>stDe(p)!=null);
+  const lin=MP?["PAGAMENTO EM",MP+" DIAS"+(soCom?" · COM ST":"")]:soCom?["PREÇOS","COM ST"]:["CONDIÇÕES ESPECIAIS","POR TEMPO LIMITADO!"];
+  textoBarra(ctx,lin,T);
   ctx.textAlign="center";ctx.textBaseline="alphabetic";
-  if(tx.val)el(ctx,"validade",{x:50,y:valY-28,w:W-100,h:38},()=>{ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillStyle="#FFFFFF";fit(ctx,tx.val,"600 {s}px Archivo",28,W-100,16);ctx.fillText(tx.val,W/2,valY)});
-  if(tx.rod)el(ctx,"contato",{x:50,y:rodY-40,w:W-100,h:52},()=>{ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillStyle="#FFD21F";fit(ctx,tx.rod,"900 {s}px Archivo",42,W-100,22);ctx.fillText(tx.rod,W/2,rodY)});
+  if(tx.val)el(ctx,"validade",{x:60,y:valY-28,w:W-120,h:38},()=>{ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillStyle="#333333";fit(ctx,tx.val,"700 {s}px Archivo",28,W-140,16);ctx.fillText(tx.val,W/2,valY)});
+  if(tx.rod)el(ctx,"contato",{x:60,y:rodY-40,w:W-120,h:52},()=>{ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillStyle="#B0000C";fit(ctx,tx.rod,"900 {s}px Archivo",40,W-140,22);ctx.fillText(tx.rod,W/2,rodY)});
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
 }
 async function draw(){
