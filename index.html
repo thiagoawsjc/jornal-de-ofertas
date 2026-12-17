@@ -87,6 +87,7 @@ button,input,select{font-family:inherit}
 .lotebtn:hover{background:var(--brand);color:var(--brand-fg)}
 .lotecel{white-space:nowrap;font-size:13px;line-height:1.5}.lotecel b{color:var(--brand)}.lotemais{padding:4px 10px;font-size:12px;margin-top:2px}
 .lotemsg{margin:0;font:700 14px var(--font-body);color:var(--ok)}.lotemsg.err{color:var(--brand)}.lotemsg:empty{display:none}
+.status:empty{display:none}
 .lotetag{display:inline-block;white-space:nowrap;margin-top:4px;background:#FFC81E;color:#5A1300;font:800 11px var(--font-body);border-radius:6px;padding:2px 6px}
 .dlg{border:0;border-radius:18px;padding:0;width:min(440px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.35);color:var(--fg);background:var(--surface)}
 .ghpassos{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.4}.ghcampo{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}.ghcampo input{font:600 15px var(--font-body);padding:10px;border:1px solid var(--line);border-radius:9px;width:100%;box-sizing:border-box}
@@ -243,7 +244,7 @@ tr.inativo td{opacity:.45}
       <button role="tab" id="tabTabela" aria-selected="false" aria-controls="viewTabela">Tabela de preços</button>
     </div>
   </header>
-  <p class="status" id="status">Carregando produtos…</p>
+  <p class="status" id="status"></p>
   <p id="lotesAcessoBox" hidden><button class="esquecer" id="lotesAcesso" type="button">Liberar cadastro de lotes neste aparelho</button></p>
   <p id="esquecerBox" hidden><button class="esquecer" id="esquecer" type="button">Esquecer a senha neste aparelho</button></p>
 
@@ -251,7 +252,7 @@ tr.inativo td{opacity:.45}
     <div class="story">
       <div class="panel">
         <h2>1. Escolha até 16 produtos</h2>
-        <div class="selbar top"><span id="selCount">Nenhum produto selecionado</span><button class="link" id="limpar" type="button">Limpar seleção</button></div>
+        <div class="selbar top"><span id="selCount"></span><button class="link" id="limpar" type="button">Limpar seleção</button></div>
         <div class="filters">
           <input id="busca" type="search" placeholder="Buscar produto ou SKU" aria-label="Buscar produto">
         </div>
@@ -439,9 +440,9 @@ function renderList(){
     if(i>=0){const n=document.createElement("span");n.className="num";n.textContent=i+1;ph.appendChild(n)}
     const tx=document.createElement("span");
     const nm=document.createElement("span");nm.className="nm";nm.textContent=p.titulo||p.nome;nm.style.display="block";
-    const pr=document.createElement("span");pr.className="pr";const d=desc(p);const M=prazoPrincipal();const A=paraArte(p);pr.textContent="a partir de "+brl(best(A._sem||A))+(gramasDe(p)?" a unidade":"")+(M?" em "+M+" dias":"")+(A._st?" (c/ ST "+brl(best(A))+")":"")+(!A._st&&stNaArte(p)?" c/ ST":"")+(d>0?"  ·  -"+d+"%":"");if(best(A._sem||A)==null)pr.textContent="sem preço";pr.style.display="block";
-    tx.append(nm,pr);
-    const la=lotesAtivos(p);if(la.length){const t=document.createElement("span");t.className="lotetag";t.textContent="⚡ "+plural(la.length,"lote","lotes")+" · "+brl(Math.min(...la.map(l=>gramasDe(p)?porUn(Number(l.preco),p):Number(l.preco))));t.title="Oportunidade até "+dataBR(la[la.length-1].validade);tx.append(document.createElement("br"),t)}
+
+    tx.append(nm);
+
     b.append(ph,tx);
     b.onclick=()=>{const k=sel.indexOf(p.id);if(k>=0)sel.splice(k,1);else{if(sel.length>=MAX){setStatus("Cabem até "+MAX+" produtos ("+POR+" em cada encarte). Tire um antes de incluir outro.",true);return}sel.push(p.id)}store.set("sel",sel);renderList();draw()};
     const wr=document.createElement("div");wr.className="pwrap";wr.appendChild(b);
@@ -451,7 +452,7 @@ function renderList(){
       bx.append(eb,lb);wr.appendChild(bx)}
     box.appendChild(wr);
   });
-  const n=selected().length;$("selCount").textContent=n?n+" de "+MAX+" selecionados"+(n>POR?" · 2 encartes":""):"Nenhum produto selecionado";
+  const n=selected().length;$("selCount").textContent="";
   $("baixar").textContent=(STATIC?"Baixar / enviar ":"Baixar ")+(n>POR?"os 2 encartes":STATIC?"story":"imagem do story");
   $("baixar").disabled=!n;
 }
@@ -1036,7 +1037,7 @@ $("ghTirar").onclick=async()=>{$("ghMsg").textContent="Desligando…";
   try{const g=await gh("/contents/"+CHAVE_ARQ+"?ref=main");if(g.ok){const sha=(await g.json()).sha;await gh("/contents/"+CHAVE_ARQ,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Cadastro de lotes desligado",sha,branch:"main"})})}}catch(e){}
   ghToken="";try{localStorage.removeItem("ghToken")}catch(e){}$("ghDlg").close();atualizaAcessoLotes();renderList();renderTable(true);setStatus("Cadastro de lotes desligado. Para garantir, apague também a chave no GitHub.")};
 $("ghFechar").onclick=()=>$("ghDlg").close();$("lotesAcesso").onclick=abrirAcessoLotes;
-function atualizaAcessoLotes(){if(STATIC)$("editHint").textContent=editaSite()?"Clique no preço para alterar.":"";const b=$("lotesAcessoBox");if(!b)return;b.hidden=!(STATIC&&chaveSite);$("lotesAcesso").textContent=ghToken?"Cadastro de lotes: liberado":"Liberar cadastro de lotes";b.hidden=!(STATIC&&chaveSite)||(!!ghToken&&!store.get("ghToken",""))}
+function atualizaAcessoLotes(){const b=$("lotesAcessoBox");if(!b)return;b.hidden=!(STATIC&&chaveSite);$("lotesAcesso").textContent=ghToken?"Cadastro de lotes: liberado":"Liberar cadastro de lotes";b.hidden=!(STATIC&&chaveSite)||!!ghToken}
 function abrirLotes(p){loteP=p.id;$("loteMsg").textContent="";$("loteProd").textContent=(p.titulo||p.nome)+" · SKU "+p.sku+" · 1 cx "+brl(p.cx1!=null?p.cx1:p.tabela)+"/kg";$("loteImg").src=imgUrl(p)||"";$("loteVal").value="";$("lotePreco").value="";renderLotes();$("loteDlg").showModal()}
 function numBR(t){const pv=String(t).replace(/[^\d,.]/g,"");return Number(pv.includes(",")?pv.replace(/\./g,"").replace(",","."):pv)}
 $("loteAdd").onclick=()=>{const p=produtos.find(q=>q.id===loteP);if(!p)return;const val=$("loteVal").value;const pr=numBR($("lotePreco").value);
@@ -1083,7 +1084,7 @@ async function compartilhar(r){
   const n=r.blobs.length;
   try{await navigator.share({files:r.files});setStatus((n>1?"As 2 imagens prontas":"Imagem pronta")+". Escolha o WhatsApp na lista.");return true}
   catch(e){if(e&&e.name==="AbortError"){setStatus("Envio cancelado.");return true}
-    if(e&&e.name==="NotAllowedError"){setStatus((n>1?"Imagens prontas":"Imagem pronta")+". Toque de novo no botão para compartilhar.");return true}
+    if(e&&e.name==="NotAllowedError"){setStatus((n>1?"Imagens prontas":"Imagem pronta")+". Toque de novo no botão para compartilhar.",false,true);return true}
     return false}
 }
 function salvarArquivos(r){
@@ -1229,7 +1230,7 @@ $("novo").onclick=async()=>{
   try{await ref.set({sku:"",nome:"",titulo:"NOVO PRODUTO",categoria:CATS[0],tabela:null,cx1:null,cx2:null,extraQtd:null,extraPreco:null,img:"",ativo:true,ordem:Date.now()});saved("Produto criado. Preencha a linha.")}catch(e){setStatus("Não foi possível criar o produto.",true)}
 };
 
-function setStatus(m,err){const im=$("itemMsg");if(im&&$("itemDlg").open){im.textContent=m||"";im.className="lotemsg"+(err?" err":"")}const lm=$("loteMsg");if(lm&&$("loteDlg").open){lm.textContent=m||"";lm.className="lotemsg"+(err?" err":"")}const s=$("status");s.textContent=m||"";s.className="status"+(err?" err":"")}
+function setStatus(m,err,acao){const im=$("itemMsg");if(im&&$("itemDlg").open){im.textContent=m||"";im.className="lotemsg"+(err?" err":"")}const lm=$("loteMsg");if(lm&&$("loteDlg").open){lm.textContent=m||"";lm.className="lotemsg"+(err?" err":"")}const s=$("status");if(!err&&!acao)m="";s.textContent=m||"";s.className="status"+(err?" err":"")}
 function applyCfg(){}
 
 /* ---------- Senha (site aberto) ---------- */
@@ -1237,7 +1238,7 @@ const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const b64e=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 async function chaveDaSenha(senha,enc){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(senha),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64d(enc.salt),iterations:enc.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"])}
 async function abrir(key,enc){chaveSite=key;encBase={v:enc.v,iter:enc.iter,salt:enc.salt};const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(enc.iv)},key,b64d(enc.data));return JSON.parse(new TextDecoder().decode(pt))}
-function mostrarEsquecer(){$("esquecerBox").hidden=false;$("esquecer").onclick=()=>{try{localStorage.removeItem("chave")}catch(e){}location.reload()}}
+function mostrarEsquecer(){$("esquecer").onclick=()=>{try{localStorage.removeItem("chave")}catch(e){}location.reload()}}
 async function desbloquear(enc){
   // senha memorizada: guarda só a chave derivada (vale enquanto o arquivo usar o mesmo salt)
   const salva=store.get("chave",null);
