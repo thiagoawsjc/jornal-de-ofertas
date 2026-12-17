@@ -39,6 +39,7 @@ button,input,select{font-family:inherit}
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:6px 12px;font:600 13px var(--font-body);cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .brandrow .chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:8px 14px}
+.ordemrow .chip{font-size:13px;padding:7px 12px}
 .brandrow .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 .brandrow .cnt{font-weight:600;color:var(--muted);font-size:12px}
 .brandrow .chip[aria-pressed="true"] .cnt{color:inherit;opacity:.8}
@@ -286,6 +287,7 @@ tr.inativo td{opacity:.45}
             <div class="prazoschk" id="prazosArte"></div>
             <div class="prazoschk stchk"><label><input type="radio" name="stArteM" value="sem">Sem ST</label><label><input type="radio" name="stArteM" value="com">Com ST</label><label><input type="radio" name="stArteM" value="ambos">Sem e com ST</label><label><input type="checkbox" id="oportArte">Oportunidades (lotes)</label></div>
           </fieldset>
+          <div class="filters ordemrow" id="ordemChips" role="group" aria-label="Ordem no encarte"></div>
           <button class="primary" id="baixar" type="button">Baixar imagem do story</button>
           <p class="hint" id="baixarHint"></p>
         </div>
@@ -326,7 +328,7 @@ const parseNum=s=>{s=String(s||"").trim().replace(/[^\d,.-]/g,"");if(!s)return n
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 let produtos=[];let cfg={titulo:"OFERTAS",subtitulo:"JORNALZINHO DE",selo:"Ofertas especiais para o seu negócio",validade:"",rodape:""};
-let sel=store.get("sel",[]);let cat="Todas";let busca="";
+let sel=store.get("sel",[]);let ordemArte=store.get("ordemArte","inclusao");let cat="Todas";let busca="";
 let db=null,canEdit=false,assets=null,downloads=null;
 
 function tiers(p){
@@ -421,10 +423,10 @@ function brandChips(id){
     b.onclick=()=>{marcaF=m;store.set("marcaF",m);renderChips();renderList();renderTable(true)};box.appendChild(b)});
 }
 function renderChips(){
-  brandChips("marcaChips");brandChips("marcaChipsT");
+  renderOrdem();brandChips("marcaChips");brandChips("marcaChipsT");
 }
 function renderList(){
-  const box=$("plist");box.textContent="";
+  const box=$("plist");box.textContent="";const ordem=ordenados().map(p=>p.id);
   const q=busca.toLowerCase();
   if(!marcasPresentes().includes(marcaF))marcaF="Todas";
   const vis=produtos.filter(p=>p.ativo!==false&&(marcaF==="Todas"||grupoMarca(p)===marcaF)&&(cat==="Todas"||p.categoria===cat)&&(!q||(p.titulo||"").toLowerCase().includes(q)||(p.nome||"").toLowerCase().includes(q)||String(p.sku).includes(q)));
@@ -434,7 +436,7 @@ function renderList(){
     const g=grupoMarca(p);
     if(g!==gAtual){gAtual=g;const h=document.createElement("div");h.className="grp";const d=document.createElement("span");d.className="dot";d.style.background=DOT[g];h.append(d,document.createTextNode(g));box.appendChild(h)}
     const b=document.createElement("button");b.type="button";b.className="pitem";
-    const i=sel.indexOf(p.id);b.setAttribute("aria-pressed",i>=0);
+    const i=ordem.indexOf(p.id);b.setAttribute("aria-pressed",i>=0);
     const ph=document.createElement("span");ph.className="ph";
     if(imgUrl(p)){const im=document.createElement("img");im.src=imgUrl(p);im.alt="";im.loading="lazy";ph.appendChild(im)}else{const n=document.createElement("span");n.className="no";n.textContent="SEM FOTO";ph.appendChild(n)}
     if(i>=0){const n=document.createElement("span");n.className="num";n.textContent=i+1;ph.appendChild(n)}
@@ -707,7 +709,18 @@ function temaDe(items){
   const T=um?JT[marcas[0]]:(marcas.length&&marcas.every(m=>m==="Marba"||m==="Hans")?JT.Marba:JT.mix);
   return {T,marcas};
 }
-function paginas(){const s=selected();return s.length>POR?[s.slice(0,POR),s.slice(POR,MAX)]:[s]}
+const ORDENS=[["inclusao","Ordem de inclusão"],["desconto","Maior desconto"],["preco","Menor preço"],["categoria","Categoria"],["marca","Marca"]];
+function ordenados(){
+  const s=selected();const pos=new Map(s.map((p,i)=>[p.id,i]));const inc=(a,b)=>pos.get(a.id)-pos.get(b.id);
+  const pr=p=>{const v=best(paraArte(p)._sem||paraArte(p));return v==null?Infinity:v};
+  if(ordemArte==="desconto")return s.slice().sort((a,b)=>((desc(b)??-1)-(desc(a)??-1))||inc(a,b));
+  if(ordemArte==="preco")return s.slice().sort((a,b)=>(pr(a)-pr(b))||inc(a,b));
+  if(ordemArte==="categoria"){const c=p=>{const k=CATS.indexOf(p.categoria);return k<0?99:k};return s.slice().sort((a,b)=>(c(a)-c(b))||inc(a,b))}
+  if(ordemArte==="marca"){const M=[...MARCAS,"Outras"];const m=p=>{const k=M.indexOf(grupoMarca(p));return k<0?99:k};return s.slice().sort((a,b)=>(m(a)-m(b))||inc(a,b))}
+  return s;
+}
+function renderOrdem(){const box=$("ordemChips");if(!box)return;box.innerHTML="";ORDENS.forEach(([k,t])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t;b.setAttribute("aria-pressed",ordemArte===k);b.onclick=()=>{ordemArte=k;store.set("ordemArte",k);renderOrdem();renderList();draw()};box.appendChild(b)})}
+function paginas(){const s=ordenados();return s.length>POR?[s.slice(0,POR),s.slice(POR,MAX)]:[s]}
 async function carregarArte(lista){
   const items=(lista||selected()).map(paraArte);
   const imgs=await Promise.all(items.map(p=>loadImg(imgUrl(p))));
