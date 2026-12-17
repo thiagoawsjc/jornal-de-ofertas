@@ -814,6 +814,7 @@ async function draw(){
   $("cv2Box").hidden=As.length<2;
   if(As[1])renderArte($("cv2").getContext("2d"),estilo,As[1],textos(),LAY(),false);
   desenharSelecao();
+  prepararArquivos();
 }
 function desenharSelecao(){
   const ov=$("cvOver");if(!ov)return;const o=ov.getContext("2d");o.clearRect(0,0,ov.width,ov.height);
@@ -1067,23 +1068,40 @@ $("itemSalvar").onclick=()=>salvarItem(true);$("itemDlg").addEventListener("chan
 
 
 /* ---------- Download ---------- */
+/* Imagens preparadas logo depois de desenhar: o celular só abre o compartilhamento
+   se ele for chamado logo após o toque, então o toque não pode esperar a geração. */
+let prontos=null,prepT=null;
+function canvasesAtuais(){return $("cv2Box").hidden?[$("cv")]:[$("cv"),$("cv2")]}
+async function gerarArquivos(){
+  const seq=drawSeq;const blobs=await Promise.all(canvasesAtuais().map(c=>new Promise(r=>c.toBlob(r,"image/png"))));
+  const dia=new Date().toISOString().slice(0,10);const nomes=blobs.map((_,i)=>"story-ofertas-"+dia+(blobs.length>1?"-"+(i+1):"")+".png");
+  return {seq,blobs,nomes,files:blobs.map((b,i)=>new File([b],nomes[i],{type:"image/png"}))};
+}
+function prepararArquivos(){if(!STATIC)return;prontos=null;clearTimeout(prepT);prepT=setTimeout(async()=>{if(!selected().length)return;const seq=drawSeq;const r=await gerarArquivos();if(seq===drawSeq)prontos=r},500)}
+const podeCompartilhar=files=>!!(navigator.canShare&&navigator.canShare({files}));
+async function compartilhar(r){
+  const n=r.blobs.length;
+  try{await navigator.share({files:r.files});setStatus((n>1?"As 2 imagens prontas":"Imagem pronta")+". Escolha o WhatsApp na lista.");return true}
+  catch(e){if(e&&e.name==="AbortError"){setStatus("Envio cancelado.");return true}
+    if(e&&e.name==="NotAllowedError"){setStatus((n>1?"Imagens prontas":"Imagem pronta")+". Toque de novo no botão para compartilhar.");return true}
+    return false}
+}
+function salvarArquivos(r){
+  r.blobs.forEach((bl,i)=>setTimeout(()=>{const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=r.nomes[i];document.body.appendChild(a);a.click();a.remove();const u=a.href;setTimeout(()=>URL.revokeObjectURL(u),4000)},i*400));
+  setStatus((r.blobs.length>1?"Imagens salvas: ":"Imagem salva: ")+r.nomes.join(" e ")+". Agora é só enviar pelo WhatsApp.");
+}
 $("baixar").onclick=async()=>{
   const b=$("baixar");
   if(!downloads&&!STATIC){setStatus("Download indisponível nesta visualização. Abra a página no navegador do computador ou do celular.",true);return}
+  if(STATIC&&prontos&&prontos.seq===drawSeq&&podeCompartilhar(prontos.files)){compartilhar(prontos);return}
   b.disabled=true;
-  try{await draw();const cvs=$("cv2Box").hidden?[$("cv")]:[$("cv"),$("cv2")];
-    const blobs=await Promise.all(cvs.map(c=>new Promise(r=>c.toBlob(r,"image/png"))));
-    const dia=new Date().toISOString().slice(0,10);const nomes=blobs.map((_,i)=>"story-ofertas-"+dia+(blobs.length>1?"-"+(i+1):"")+".png");
-    const ok=blobs.length>1?"As 2 imagens":"Imagem";
-    if(STATIC){
-      const files=blobs.map((b,i)=>new File([b],nomes[i],{type:"image/png"}));
-      if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});setStatus(ok+" pronta"+(blobs.length>1?"s":"")+". Escolha o WhatsApp na lista.");return}catch(e){if(e&&e.name==="AbortError"){setStatus("Envio cancelado.");return}}}
-      for(let i=0;i<blobs.length;i++){const a=document.createElement("a");a.href=URL.createObjectURL(blobs[i]);a.download=nomes[i];document.body.appendChild(a);a.click();a.remove();const u=a.href;setTimeout(()=>URL.revokeObjectURL(u),4000);if(i<blobs.length-1)await new Promise(r=>setTimeout(r,400))}
-      setStatus((blobs.length>1?"Imagens salvas: ":"Imagem salva: ")+nomes.join(" e ")+". Agora é só enviar pelo WhatsApp.");return}
-    for(let i=0;i<blobs.length;i++)await downloads.save({filename:nomes[i],data:blobs[i]});setStatus((blobs.length>1?"Imagens salvas: ":"Imagem salva: ")+nomes.join(" e ")+". Agora é só enviar pelo WhatsApp.")
+  try{await draw();const r=await gerarArquivos();
+    if(STATIC){prontos=r;if(podeCompartilhar(r.files)&&await compartilhar(r))return;salvarArquivos(r);return}
+    for(let i=0;i<r.blobs.length;i++)await downloads.save({filename:r.nomes[i],data:r.blobs[i]});setStatus((r.blobs.length>1?"Imagens salvas: ":"Imagem salva: ")+r.nomes.join(" e ")+". Agora é só enviar pelo WhatsApp.")
   }catch(e){if(e&&e.code==="declined")setStatus("Download cancelado.");else if(e&&e.code==="rate_limited")setStatus("Já existe um download aguardando confirmação.",true);else setStatus("Não foi possível baixar a imagem aqui. Tente abrir a página no navegador.",true)}
   finally{b.disabled=!selected().length}
 };
+
 
 /* ---------- Tabela ---------- */
 let savedT;
