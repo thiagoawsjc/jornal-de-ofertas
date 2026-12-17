@@ -39,6 +39,7 @@ button,input,select{font-family:inherit}
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:6px 12px;font:600 13px var(--font-body);cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .brandrow .chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:8px 14px}
+.ordemrow .chip{font-size:13px;padding:7px 12px}
 .brandrow .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 .brandrow .cnt{font-weight:600;color:var(--muted);font-size:12px}
 .brandrow .chip[aria-pressed="true"] .cnt{color:inherit;opacity:.8}
@@ -87,6 +88,7 @@ button,input,select{font-family:inherit}
 .lotebtn:hover{background:var(--brand);color:var(--brand-fg)}
 .lotecel{white-space:nowrap;font-size:13px;line-height:1.5}.lotecel b{color:var(--brand)}.lotemais{padding:4px 10px;font-size:12px;margin-top:2px}
 .lotemsg{margin:0;font:700 14px var(--font-body);color:var(--ok)}.lotemsg.err{color:var(--brand)}.lotemsg:empty{display:none}
+.status:empty{display:none}
 .lotetag{display:inline-block;white-space:nowrap;margin-top:4px;background:#FFC81E;color:#5A1300;font:800 11px var(--font-body);border-radius:6px;padding:2px 6px}
 .dlg{border:0;border-radius:18px;padding:0;width:min(440px,94vw);box-shadow:0 20px 60px rgba(0,0,0,.35);color:var(--fg);background:var(--surface)}
 .ghpassos{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.4}.ghcampo{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}.ghcampo input{font:600 15px var(--font-body);padding:10px;border:1px solid var(--line);border-radius:9px;width:100%;box-sizing:border-box}
@@ -243,7 +245,7 @@ tr.inativo td{opacity:.45}
       <button role="tab" id="tabTabela" aria-selected="false" aria-controls="viewTabela">Tabela de preços</button>
     </div>
   </header>
-  <p class="status" id="status">Carregando produtos…</p>
+  <p class="status" id="status"></p>
   <p id="lotesAcessoBox" hidden><button class="esquecer" id="lotesAcesso" type="button">Liberar cadastro de lotes neste aparelho</button></p>
   <p id="esquecerBox" hidden><button class="esquecer" id="esquecer" type="button">Esquecer a senha neste aparelho</button></p>
 
@@ -251,7 +253,7 @@ tr.inativo td{opacity:.45}
     <div class="story">
       <div class="panel">
         <h2>1. Escolha até 16 produtos</h2>
-        <div class="selbar top"><span id="selCount">Nenhum produto selecionado</span><button class="link" id="limpar" type="button">Limpar seleção</button></div>
+        <div class="selbar top"><span id="selCount"></span><button class="link" id="limpar" type="button">Limpar seleção</button></div>
         <div class="filters">
           <input id="busca" type="search" placeholder="Buscar produto ou SKU" aria-label="Buscar produto">
         </div>
@@ -285,6 +287,7 @@ tr.inativo td{opacity:.45}
             <div class="prazoschk" id="prazosArte"></div>
             <div class="prazoschk stchk"><label><input type="radio" name="stArteM" value="sem">Sem ST</label><label><input type="radio" name="stArteM" value="com">Com ST</label><label><input type="radio" name="stArteM" value="ambos">Sem e com ST</label><label><input type="checkbox" id="oportArte">Oportunidades (lotes)</label></div>
           </fieldset>
+          <div class="filters ordemrow" id="ordemChips" role="group" aria-label="Ordem no encarte"></div>
           <button class="primary" id="baixar" type="button">Baixar imagem do story</button>
           <p class="hint" id="baixarHint"></p>
         </div>
@@ -325,7 +328,7 @@ const parseNum=s=>{s=String(s||"").trim().replace(/[^\d,.-]/g,"");if(!s)return n
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 let produtos=[];let cfg={titulo:"OFERTAS",subtitulo:"JORNALZINHO DE",selo:"Ofertas especiais para o seu negócio",validade:"",rodape:""};
-let sel=store.get("sel",[]);let cat="Todas";let busca="";
+let sel=store.get("sel",[]);let ordemArte=store.get("ordemArte","inclusao");let cat="Todas";let busca="";
 let db=null,canEdit=false,assets=null,downloads=null;
 
 function tiers(p){
@@ -420,10 +423,10 @@ function brandChips(id){
     b.onclick=()=>{marcaF=m;store.set("marcaF",m);renderChips();renderList();renderTable(true)};box.appendChild(b)});
 }
 function renderChips(){
-  brandChips("marcaChips");brandChips("marcaChipsT");
+  renderOrdem();brandChips("marcaChips");brandChips("marcaChipsT");
 }
 function renderList(){
-  const box=$("plist");box.textContent="";
+  const box=$("plist");box.textContent="";const ordem=ordenados().map(p=>p.id);
   const q=busca.toLowerCase();
   if(!marcasPresentes().includes(marcaF))marcaF="Todas";
   const vis=produtos.filter(p=>p.ativo!==false&&(marcaF==="Todas"||grupoMarca(p)===marcaF)&&(cat==="Todas"||p.categoria===cat)&&(!q||(p.titulo||"").toLowerCase().includes(q)||(p.nome||"").toLowerCase().includes(q)||String(p.sku).includes(q)));
@@ -433,15 +436,15 @@ function renderList(){
     const g=grupoMarca(p);
     if(g!==gAtual){gAtual=g;const h=document.createElement("div");h.className="grp";const d=document.createElement("span");d.className="dot";d.style.background=DOT[g];h.append(d,document.createTextNode(g));box.appendChild(h)}
     const b=document.createElement("button");b.type="button";b.className="pitem";
-    const i=sel.indexOf(p.id);b.setAttribute("aria-pressed",i>=0);
+    const i=ordem.indexOf(p.id);b.setAttribute("aria-pressed",i>=0);
     const ph=document.createElement("span");ph.className="ph";
     if(imgUrl(p)){const im=document.createElement("img");im.src=imgUrl(p);im.alt="";im.loading="lazy";ph.appendChild(im)}else{const n=document.createElement("span");n.className="no";n.textContent="SEM FOTO";ph.appendChild(n)}
     if(i>=0){const n=document.createElement("span");n.className="num";n.textContent=i+1;ph.appendChild(n)}
     const tx=document.createElement("span");
     const nm=document.createElement("span");nm.className="nm";nm.textContent=p.titulo||p.nome;nm.style.display="block";
-    const pr=document.createElement("span");pr.className="pr";const d=desc(p);const M=prazoPrincipal();const A=paraArte(p);pr.textContent="a partir de "+brl(best(A._sem||A))+(gramasDe(p)?" a unidade":"")+(M?" em "+M+" dias":"")+(A._st?" (c/ ST "+brl(best(A))+")":"")+(!A._st&&stNaArte(p)?" c/ ST":"")+(d>0?"  ·  -"+d+"%":"");if(best(A._sem||A)==null)pr.textContent="sem preço";pr.style.display="block";
-    tx.append(nm,pr);
-    const la=lotesAtivos(p);if(la.length){const t=document.createElement("span");t.className="lotetag";t.textContent="⚡ "+plural(la.length,"lote","lotes")+" · "+brl(Math.min(...la.map(l=>gramasDe(p)?porUn(Number(l.preco),p):Number(l.preco))));t.title="Oportunidade até "+dataBR(la[la.length-1].validade);tx.append(document.createElement("br"),t)}
+
+    tx.append(nm);
+
     b.append(ph,tx);
     b.onclick=()=>{const k=sel.indexOf(p.id);if(k>=0)sel.splice(k,1);else{if(sel.length>=MAX){setStatus("Cabem até "+MAX+" produtos ("+POR+" em cada encarte). Tire um antes de incluir outro.",true);return}sel.push(p.id)}store.set("sel",sel);renderList();draw()};
     const wr=document.createElement("div");wr.className="pwrap";wr.appendChild(b);
@@ -451,7 +454,7 @@ function renderList(){
       bx.append(eb,lb);wr.appendChild(bx)}
     box.appendChild(wr);
   });
-  const n=selected().length;$("selCount").textContent=n?n+" de "+MAX+" selecionados"+(n>POR?" · 2 encartes":""):"Nenhum produto selecionado";
+  const n=selected().length;$("selCount").textContent="";
   $("baixar").textContent=(STATIC?"Baixar / enviar ":"Baixar ")+(n>POR?"os 2 encartes":STATIC?"story":"imagem do story");
   $("baixar").disabled=!n;
 }
@@ -706,7 +709,18 @@ function temaDe(items){
   const T=um?JT[marcas[0]]:(marcas.length&&marcas.every(m=>m==="Marba"||m==="Hans")?JT.Marba:JT.mix);
   return {T,marcas};
 }
-function paginas(){const s=selected();return s.length>POR?[s.slice(0,POR),s.slice(POR,MAX)]:[s]}
+const ORDENS=[["inclusao","Ordem de inclusão"],["desconto","Maior desconto"],["preco","Menor preço"],["categoria","Categoria"],["marca","Marca"]];
+function ordenados(){
+  const s=selected();const pos=new Map(s.map((p,i)=>[p.id,i]));const inc=(a,b)=>pos.get(a.id)-pos.get(b.id);
+  const pr=p=>{const v=best(paraArte(p)._sem||paraArte(p));return v==null?Infinity:v};
+  if(ordemArte==="desconto")return s.slice().sort((a,b)=>((desc(b)??-1)-(desc(a)??-1))||inc(a,b));
+  if(ordemArte==="preco")return s.slice().sort((a,b)=>(pr(a)-pr(b))||inc(a,b));
+  if(ordemArte==="categoria"){const c=p=>{const k=CATS.indexOf(p.categoria);return k<0?99:k};return s.slice().sort((a,b)=>(c(a)-c(b))||inc(a,b))}
+  if(ordemArte==="marca"){const M=[...MARCAS,"Outras"];const m=p=>{const k=M.indexOf(grupoMarca(p));return k<0?99:k};return s.slice().sort((a,b)=>(m(a)-m(b))||inc(a,b))}
+  return s;
+}
+function renderOrdem(){const box=$("ordemChips");if(!box)return;box.innerHTML="";ORDENS.forEach(([k,t])=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=t;b.setAttribute("aria-pressed",ordemArte===k);b.onclick=()=>{ordemArte=k;store.set("ordemArte",k);renderOrdem();renderList();draw()};box.appendChild(b)})}
+function paginas(){const s=ordenados();return s.length>POR?[s.slice(0,POR),s.slice(POR,MAX)]:[s]}
 async function carregarArte(lista){
   const items=(lista||selected()).map(paraArte);
   const imgs=await Promise.all(items.map(p=>loadImg(imgUrl(p))));
@@ -814,6 +828,7 @@ async function draw(){
   $("cv2Box").hidden=As.length<2;
   if(As[1])renderArte($("cv2").getContext("2d"),estilo,As[1],textos(),LAY(),false);
   desenharSelecao();
+  prepararArquivos();
 }
 function desenharSelecao(){
   const ov=$("cvOver");if(!ov)return;const o=ov.getContext("2d");o.clearRect(0,0,ov.width,ov.height);
@@ -1035,7 +1050,7 @@ $("ghTirar").onclick=async()=>{$("ghMsg").textContent="Desligando…";
   try{const g=await gh("/contents/"+CHAVE_ARQ+"?ref=main");if(g.ok){const sha=(await g.json()).sha;await gh("/contents/"+CHAVE_ARQ,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Cadastro de lotes desligado",sha,branch:"main"})})}}catch(e){}
   ghToken="";try{localStorage.removeItem("ghToken")}catch(e){}$("ghDlg").close();atualizaAcessoLotes();renderList();renderTable(true);setStatus("Cadastro de lotes desligado. Para garantir, apague também a chave no GitHub.")};
 $("ghFechar").onclick=()=>$("ghDlg").close();$("lotesAcesso").onclick=abrirAcessoLotes;
-function atualizaAcessoLotes(){if(STATIC)$("editHint").textContent=editaSite()?"Clique no preço para alterar.":"";const b=$("lotesAcessoBox");if(!b)return;b.hidden=!(STATIC&&chaveSite);$("lotesAcesso").textContent=ghToken?"Cadastro de lotes: liberado":"Liberar cadastro de lotes";b.hidden=!(STATIC&&chaveSite)||(!!ghToken&&!store.get("ghToken",""))}
+function atualizaAcessoLotes(){const b=$("lotesAcessoBox");if(!b)return;b.hidden=!(STATIC&&chaveSite);$("lotesAcesso").textContent=ghToken?"Cadastro de lotes: liberado":"Liberar cadastro de lotes";b.hidden=!(STATIC&&chaveSite)||!!ghToken}
 function abrirLotes(p){loteP=p.id;$("loteMsg").textContent="";$("loteProd").textContent=(p.titulo||p.nome)+" · SKU "+p.sku+" · 1 cx "+brl(p.cx1!=null?p.cx1:p.tabela)+"/kg";$("loteImg").src=imgUrl(p)||"";$("loteVal").value="";$("lotePreco").value="";renderLotes();$("loteDlg").showModal()}
 function numBR(t){const pv=String(t).replace(/[^\d,.]/g,"");return Number(pv.includes(",")?pv.replace(/\./g,"").replace(",","."):pv)}
 $("loteAdd").onclick=()=>{const p=produtos.find(q=>q.id===loteP);if(!p)return;const val=$("loteVal").value;const pr=numBR($("lotePreco").value);
@@ -1067,23 +1082,40 @@ $("itemSalvar").onclick=()=>salvarItem(true);$("itemDlg").addEventListener("chan
 
 
 /* ---------- Download ---------- */
+/* Imagens preparadas logo depois de desenhar: o celular só abre o compartilhamento
+   se ele for chamado logo após o toque, então o toque não pode esperar a geração. */
+let prontos=null,prepT=null;
+function canvasesAtuais(){return $("cv2Box").hidden?[$("cv")]:[$("cv"),$("cv2")]}
+async function gerarArquivos(){
+  const seq=drawSeq;const blobs=await Promise.all(canvasesAtuais().map(c=>new Promise(r=>c.toBlob(r,"image/png"))));
+  const dia=new Date().toISOString().slice(0,10);const nomes=blobs.map((_,i)=>"story-ofertas-"+dia+(blobs.length>1?"-"+(i+1):"")+".png");
+  return {seq,blobs,nomes,files:blobs.map((b,i)=>new File([b],nomes[i],{type:"image/png"}))};
+}
+function prepararArquivos(){if(!STATIC)return;prontos=null;clearTimeout(prepT);prepT=setTimeout(async()=>{if(!selected().length)return;const seq=drawSeq;const r=await gerarArquivos();if(seq===drawSeq)prontos=r},500)}
+const podeCompartilhar=files=>!!(navigator.canShare&&navigator.canShare({files}));
+async function compartilhar(r){
+  const n=r.blobs.length;
+  try{await navigator.share({files:r.files});setStatus((n>1?"As 2 imagens prontas":"Imagem pronta")+". Escolha o WhatsApp na lista.");return true}
+  catch(e){if(e&&e.name==="AbortError"){setStatus("Envio cancelado.");return true}
+    if(e&&e.name==="NotAllowedError"){setStatus((n>1?"Imagens prontas":"Imagem pronta")+". Toque de novo no botão para compartilhar.",false,true);return true}
+    return false}
+}
+function salvarArquivos(r){
+  r.blobs.forEach((bl,i)=>setTimeout(()=>{const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=r.nomes[i];document.body.appendChild(a);a.click();a.remove();const u=a.href;setTimeout(()=>URL.revokeObjectURL(u),4000)},i*400));
+  setStatus((r.blobs.length>1?"Imagens salvas: ":"Imagem salva: ")+r.nomes.join(" e ")+". Agora é só enviar pelo WhatsApp.");
+}
 $("baixar").onclick=async()=>{
   const b=$("baixar");
   if(!downloads&&!STATIC){setStatus("Download indisponível nesta visualização. Abra a página no navegador do computador ou do celular.",true);return}
+  if(STATIC&&prontos&&prontos.seq===drawSeq&&podeCompartilhar(prontos.files)){compartilhar(prontos);return}
   b.disabled=true;
-  try{await draw();const cvs=$("cv2Box").hidden?[$("cv")]:[$("cv"),$("cv2")];
-    const blobs=await Promise.all(cvs.map(c=>new Promise(r=>c.toBlob(r,"image/png"))));
-    const dia=new Date().toISOString().slice(0,10);const nomes=blobs.map((_,i)=>"story-ofertas-"+dia+(blobs.length>1?"-"+(i+1):"")+".png");
-    const ok=blobs.length>1?"As 2 imagens":"Imagem";
-    if(STATIC){
-      const files=blobs.map((b,i)=>new File([b],nomes[i],{type:"image/png"}));
-      if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});setStatus(ok+" pronta"+(blobs.length>1?"s":"")+". Escolha o WhatsApp na lista.");return}catch(e){if(e&&e.name==="AbortError"){setStatus("Envio cancelado.");return}}}
-      for(let i=0;i<blobs.length;i++){const a=document.createElement("a");a.href=URL.createObjectURL(blobs[i]);a.download=nomes[i];document.body.appendChild(a);a.click();a.remove();const u=a.href;setTimeout(()=>URL.revokeObjectURL(u),4000);if(i<blobs.length-1)await new Promise(r=>setTimeout(r,400))}
-      setStatus((blobs.length>1?"Imagens salvas: ":"Imagem salva: ")+nomes.join(" e ")+". Agora é só enviar pelo WhatsApp.");return}
-    for(let i=0;i<blobs.length;i++)await downloads.save({filename:nomes[i],data:blobs[i]});setStatus((blobs.length>1?"Imagens salvas: ":"Imagem salva: ")+nomes.join(" e ")+". Agora é só enviar pelo WhatsApp.")
+  try{await draw();const r=await gerarArquivos();
+    if(STATIC){prontos=r;if(podeCompartilhar(r.files)&&await compartilhar(r))return;salvarArquivos(r);return}
+    for(let i=0;i<r.blobs.length;i++)await downloads.save({filename:r.nomes[i],data:r.blobs[i]});setStatus((r.blobs.length>1?"Imagens salvas: ":"Imagem salva: ")+r.nomes.join(" e ")+". Agora é só enviar pelo WhatsApp.")
   }catch(e){if(e&&e.code==="declined")setStatus("Download cancelado.");else if(e&&e.code==="rate_limited")setStatus("Já existe um download aguardando confirmação.",true);else setStatus("Não foi possível baixar a imagem aqui. Tente abrir a página no navegador.",true)}
   finally{b.disabled=!selected().length}
 };
+
 
 /* ---------- Tabela ---------- */
 let savedT;
@@ -1211,7 +1243,7 @@ $("novo").onclick=async()=>{
   try{await ref.set({sku:"",nome:"",titulo:"NOVO PRODUTO",categoria:CATS[0],tabela:null,cx1:null,cx2:null,extraQtd:null,extraPreco:null,img:"",ativo:true,ordem:Date.now()});saved("Produto criado. Preencha a linha.")}catch(e){setStatus("Não foi possível criar o produto.",true)}
 };
 
-function setStatus(m,err){const im=$("itemMsg");if(im&&$("itemDlg").open){im.textContent=m||"";im.className="lotemsg"+(err?" err":"")}const lm=$("loteMsg");if(lm&&$("loteDlg").open){lm.textContent=m||"";lm.className="lotemsg"+(err?" err":"")}const s=$("status");s.textContent=m||"";s.className="status"+(err?" err":"")}
+function setStatus(m,err,acao){const im=$("itemMsg");if(im&&$("itemDlg").open){im.textContent=m||"";im.className="lotemsg"+(err?" err":"")}const lm=$("loteMsg");if(lm&&$("loteDlg").open){lm.textContent=m||"";lm.className="lotemsg"+(err?" err":"")}const s=$("status");if(!err&&!acao)m="";s.textContent=m||"";s.className="status"+(err?" err":"")}
 function applyCfg(){}
 
 /* ---------- Senha (site aberto) ---------- */
@@ -1219,7 +1251,7 @@ const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const b64e=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 async function chaveDaSenha(senha,enc){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(senha),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64d(enc.salt),iterations:enc.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"])}
 async function abrir(key,enc){chaveSite=key;encBase={v:enc.v,iter:enc.iter,salt:enc.salt};const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(enc.iv)},key,b64d(enc.data));return JSON.parse(new TextDecoder().decode(pt))}
-function mostrarEsquecer(){$("esquecerBox").hidden=false;$("esquecer").onclick=()=>{try{localStorage.removeItem("chave")}catch(e){}location.reload()}}
+function mostrarEsquecer(){$("esquecer").onclick=()=>{try{localStorage.removeItem("chave")}catch(e){}location.reload()}}
 async function desbloquear(enc){
   // senha memorizada: guarda só a chave derivada (vale enquanto o arquivo usar o mesmo salt)
   const salva=store.get("chave",null);
