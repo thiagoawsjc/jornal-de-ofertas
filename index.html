@@ -62,6 +62,7 @@ button,input,select{font-family:inherit}
 .canvasbox canvas{width:100%;height:100%;display:block}
 .canvasbox{position:relative}
 #cvOver{position:absolute;inset:0;pointer-events:none}
+.cvlabel{margin:14px 0 6px;font-weight:700;font-size:14px}
 .canvasbox.editando{touch-action:none;box-shadow:0 0 0 3px #00B8D9}
 .estbtn{display:grid;gap:4px;padding:4px;border:2px solid var(--line);border-radius:10px;background:var(--surface);color:var(--fg);font:700 12px var(--font-body);cursor:pointer}
 .estbtn canvas{width:100%;aspect-ratio:9/16;border-radius:6px;display:block;background:#000}
@@ -249,7 +250,7 @@ tr.inativo td{opacity:.45}
   <section id="viewStory" role="tabpanel" aria-labelledby="tabStory">
     <div class="story">
       <div class="panel">
-        <h2>1. Escolha até 8 produtos</h2>
+        <h2>1. Escolha até 16 produtos</h2>
         <div class="selbar top"><span id="selCount">Nenhum produto selecionado</span><button class="link" id="limpar" type="button">Limpar seleção</button></div>
         <div class="filters">
           <input id="busca" type="search" placeholder="Buscar produto ou SKU" aria-label="Buscar produto">
@@ -261,6 +262,7 @@ tr.inativo td{opacity:.45}
         <div class="panel">
           <h2>2. Confira o story</h2>
           <div class="canvasbox" id="canvasBox"><canvas id="cv" width="1080" height="1920" aria-label="Prévia do story"></canvas><canvas id="cvOver" width="1080" height="1920" aria-hidden="true"></canvas></div>
+          <div id="cv2Box" hidden><p class="cvlabel">Encarte 2</p><div class="canvasbox"><canvas id="cv2" width="1080" height="1920" aria-label="Prévia do segundo encarte"></canvas></div></div>
           <div class="edbar"><button class="btn" id="editArte" type="button" aria-pressed="false">Mover e redimensionar</button></div>
           <div class="edtools" id="editTools" hidden>
             <strong id="selNome">Toque em um elemento da arte</strong>
@@ -314,7 +316,7 @@ tr.inativo td{opacity:.45}
 (function(){
 const CATS=["Bacon e suínos","Linguiças","Salsicha","Mortadelas","Frios","Carnes"];
 const LIB=["990699", "997777", "27334", "32383", "32385", "32386", "32388", "39468", "39472", "39473", "39477", "39492", "39494", "39495", "39498", "39508", "39509", "39510", "39511", "39512", "39515", "39592", "39672", "39674", "39676", "39723", "40205", "43617", "44176", "44177", "44414", "62272", "233149", "233779", "233829", "239409", "241319", "988915", "989973", "990196", "995267", "995271", "995865", "997779", "998374", "999842", "999843", "999844", "995325", "995334", "995335", "995336", "996663", "995337", "995857", "992553", "992555", "993571", "994828", "993156", "995265", "997572", "997663", "999852", "999854", "999840", "999856", "999858", "995572"];
-const MAX=8;
+const MAX=16,POR=8;
 const STATIC=!!document.querySelector('meta[name="site-estatico"]');
 const $=id=>document.getElementById(id);
 const brl=v=>(v==null||v==="")?"":"R$ "+Number(v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -441,7 +443,7 @@ function renderList(){
     tx.append(nm,pr);
     const la=lotesAtivos(p);if(la.length){const t=document.createElement("span");t.className="lotetag";t.textContent="⚡ "+plural(la.length,"lote","lotes")+" · "+brl(Math.min(...la.map(l=>gramasDe(p)?porUn(Number(l.preco),p):Number(l.preco))));t.title="Oportunidade até "+dataBR(la[la.length-1].validade);tx.append(document.createElement("br"),t)}
     b.append(ph,tx);
-    b.onclick=()=>{const k=sel.indexOf(p.id);if(k>=0)sel.splice(k,1);else{if(sel.length>=MAX){setStatus("O story comporta até "+MAX+" produtos. Tire um antes de incluir outro.",true);return}sel.push(p.id)}store.set("sel",sel);renderList();draw()};
+    b.onclick=()=>{const k=sel.indexOf(p.id);if(k>=0)sel.splice(k,1);else{if(sel.length>=MAX){setStatus("Cabem até "+MAX+" produtos ("+POR+" em cada encarte). Tire um antes de incluir outro.",true);return}sel.push(p.id)}store.set("sel",sel);renderList();draw()};
     const wr=document.createElement("div");wr.className="pwrap";wr.appendChild(b);
     if(podeLotes()){const bx=document.createElement("div");bx.className="pbtns";
       const eb=document.createElement("button");eb.type="button";eb.className="lotebtn";eb.textContent="✎";eb.style.fontSize="15px";eb.title="Editar item";eb.setAttribute("aria-label","Editar "+(p.titulo||p.nome));eb.onclick=()=>abrirItem(p);
@@ -449,7 +451,8 @@ function renderList(){
       bx.append(eb,lb);wr.appendChild(bx)}
     box.appendChild(wr);
   });
-  const n=selected().length;$("selCount").textContent=n?n+" de "+MAX+" selecionados":"Nenhum produto selecionado";
+  const n=selected().length;$("selCount").textContent=n?n+" de "+MAX+" selecionados"+(n>POR?" · 2 encartes":""):"Nenhum produto selecionado";
+  $("baixar").textContent=(STATIC?"Baixar / enviar ":"Baixar ")+(n>POR?"os 2 encartes":STATIC?"story":"imagem do story");
   $("baixar").disabled=!n;
 }
 function selected(){return sel.map(id=>produtos.find(p=>p.id===id)).filter(p=>p&&p.ativo!==false)}
@@ -703,8 +706,9 @@ function temaDe(items){
   const T=um?JT[marcas[0]]:(marcas.length&&marcas.every(m=>m==="Marba"||m==="Hans")?JT.Marba:JT.mix);
   return {T,marcas};
 }
-async function carregarArte(){
-  const items=selected().map(paraArte);
+function paginas(){const s=selected();return s.length>POR?[s.slice(0,POR),s.slice(POR,MAX)]:[s]}
+async function carregarArte(lista){
+  const items=(lista||selected()).map(paraArte);
   const imgs=await Promise.all(items.map(p=>loadImg(imgUrl(p))));
   try{await Promise.all([document.fonts.load("900 100px Archivo"),document.fonts.load("800 40px Archivo"),document.fonts.load("600 30px Archivo")])}catch(e){}
   const {T,marcas}=temaDe(items);
@@ -804,9 +808,11 @@ function renderArte(ctx,est,A,tx,lay,rec){
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
 }
 async function draw(){
-  const seq=++drawSeq;const A=await carregarArte();
+  const seq=++drawSeq;const pg=paginas();const As=await Promise.all(pg.map(carregarArte));
   if(seq!==drawSeq)return;
-  renderArte($("cv").getContext("2d"),estilo,A,textos(),LAY(),true);
+  renderArte($("cv").getContext("2d"),estilo,As[0],textos(),LAY(),true);
+  $("cv2Box").hidden=As.length<2;
+  if(As[1])renderArte($("cv2").getContext("2d"),estilo,As[1],textos(),LAY(),false);
   desenharSelecao();
 }
 function desenharSelecao(){
@@ -1065,14 +1071,16 @@ $("baixar").onclick=async()=>{
   const b=$("baixar");
   if(!downloads&&!STATIC){setStatus("Download indisponível nesta visualização. Abra a página no navegador do computador ou do celular.",true);return}
   b.disabled=true;
-  try{await draw();const blob=await new Promise(r=>$("cv").toBlob(r,"image/png"));
-    const nome="story-ofertas-"+new Date().toISOString().slice(0,10)+".png";
+  try{await draw();const cvs=$("cv2Box").hidden?[$("cv")]:[$("cv"),$("cv2")];
+    const blobs=await Promise.all(cvs.map(c=>new Promise(r=>c.toBlob(r,"image/png"))));
+    const dia=new Date().toISOString().slice(0,10);const nomes=blobs.map((_,i)=>"story-ofertas-"+dia+(blobs.length>1?"-"+(i+1):"")+".png");
+    const ok=blobs.length>1?"As 2 imagens":"Imagem";
     if(STATIC){
-      const file=new File([blob],nome,{type:"image/png"});
-      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});setStatus("Imagem pronta. Escolha o WhatsApp na lista.");return}catch(e){if(e&&e.name==="AbortError"){setStatus("Envio cancelado.");return}}}
-      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-      setStatus("Imagem salva: "+nome+". Agora é só enviar pelo WhatsApp.");return}
-    await downloads.save({filename:nome,data:blob});setStatus("Imagem salva: "+nome+". Agora é só enviar pelo WhatsApp.")
+      const files=blobs.map((b,i)=>new File([b],nomes[i],{type:"image/png"}));
+      if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files});setStatus(ok+" pronta"+(blobs.length>1?"s":"")+". Escolha o WhatsApp na lista.");return}catch(e){if(e&&e.name==="AbortError"){setStatus("Envio cancelado.");return}}}
+      for(let i=0;i<blobs.length;i++){const a=document.createElement("a");a.href=URL.createObjectURL(blobs[i]);a.download=nomes[i];document.body.appendChild(a);a.click();a.remove();const u=a.href;setTimeout(()=>URL.revokeObjectURL(u),4000);if(i<blobs.length-1)await new Promise(r=>setTimeout(r,400))}
+      setStatus((blobs.length>1?"Imagens salvas: ":"Imagem salva: ")+nomes.join(" e ")+". Agora é só enviar pelo WhatsApp.");return}
+    for(let i=0;i<blobs.length;i++)await downloads.save({filename:nomes[i],data:blobs[i]});setStatus((blobs.length>1?"Imagens salvas: ":"Imagem salva: ")+nomes.join(" e ")+". Agora é só enviar pelo WhatsApp.")
   }catch(e){if(e&&e.code==="declined")setStatus("Download cancelado.");else if(e&&e.code==="rate_limited")setStatus("Já existe um download aguardando confirmação.",true);else setStatus("Não foi possível baixar a imagem aqui. Tente abrir a página no navegador.",true)}
   finally{b.disabled=!selected().length}
 };
