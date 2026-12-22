@@ -23,6 +23,13 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 - O lote some sozinho depois da data de validade. O preço do lote não muda com o prazo; com ST marcado sai com ST; produto com gramagem mostra o preço da unidade.
 - **Cadastro direto no site:** o dono toca em "Liberar cadastro de lotes" uma vez e cola uma chave do GitHub (fine-grained, só o repositório `jornal-de-ofertas`, permissão Contents: Read and write). A chave fica em `dados/chave.enc.json`, criptografada com a senha dos preços. Assim, todos que entram com a senha veem o + e cadastram lotes, gravados em `dados/lotes.enc.json` (também criptografado). Lotes vencidos saem do arquivo na gravação seguinte. "Desligar o cadastro para todos" apaga o arquivo da chave. Se a senha vazar, apague a chave no GitHub e gere outra.
 
+## Combos
+
+- Cada combo é um par de produtos com preço próprio por prazo (7, 14, 21 e 28 dias), válido levando no mínimo 1 caixa de cada. Não altera o preço normal dos produtos. Aqui Hans e Eder também variam com o prazo, conforme a tabela de combos.
+- Botão "Combos" junto das marcas, na lista do story e na tabela. Na arte, cada combo ocupa um lugar no encarte: faixa "COMBO", as duas fotos com "+" e o preço de cada produto. Prazo e ST seguem as caixinhas da arte.
+- `dados/combos.enc.json`: tabela em uso, criptografada com a senha do site. `[{id, desc, itens:[{sku, tabela, p:{"7","14","21","28"}}, …]}]`, preços por kg, sem ST. Produto fora do banco leva `nome`, `marca`, `img` e `st` no próprio item.
+- Tabela nova: gerar `dados/combos-entrada.json` com AES-256-GCM e uma chave aleatória nova (`{v, iv, data}`), publicar e abrir o site com `#combos=<chave em base64url>`. Quem abre com a senha grava a tabela para todos. A chave nunca vai para o repositório.
+
 ## Produtos novos e preços pelo site
 
 - `dados/novos.json`: produtos do banco que ainda não estão no arquivo do mês (só nome, marca, categoria e foto, sem preço). Aparecem na tabela e no story junto com os outros; o arquivo do mês vale mais quando o mesmo SKU estiver nos dois.
