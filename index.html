@@ -1087,16 +1087,24 @@ async function lerPrecosSite(){
 const COMBOS_ARQ="dados/combos.enc.json",COMBOS_ENTRADA="dados/combos-entrada.json";
 async function lerCombosSite(){try{const enc=await lerArqServ(COMBOS_ARQ);if(enc)lerCombos((await abrir(chaveSite,enc)).combos)}catch(e){}}
 async function receberCombos(){
-  const m=/^#combos=([\w-]+)$/.exec(location.hash);if(!m)return;
-  const falha=t=>setStatus(t,true);
+  const m=/^#combos=([\w-]+)$/.exec(location.hash);if(!m||!chaveSite)return;
+  let j;
   try{const r=await fetch(COMBOS_ENTRADA+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const enc=await r.json();
     const k=await crypto.subtle.importKey("raw",b64d(m[1].replace(/-/g,"+").replace(/_/g,"/")),"AES-GCM",false,["decrypt"]);
-    const j=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(enc.iv)},k,b64d(enc.data))));
-    if(!ghToken){lerCombos(j.combos);falha("Combos abertos só neste aparelho. Libere o cadastro de lotes e abra o link de novo.");return}
-    const g=await gravarArq(COMBOS_ARQ,await cifrar({atualizado:new Date().toISOString(),combos:j.combos}),"Combos (tabela nova)");
-    if(!g.ok)throw 0;lerCombos(j.combos);history.replaceState(null,"",location.pathname+location.search);marcaF="Combos";setStatus(combos.length+" combos salvos no site para todos.",false,true);return true;
-  }catch(e){falha("Não foi possível salvar os combos. Abra o link de novo.")}
+    j=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(enc.iv)},k,b64d(enc.data))));
+  }catch(e){setStatus("Não foi possível abrir os combos. Verifique a conexão e abra o link de novo.",true);return}
+  lerCombos(j.combos);marcaF="Combos"; // aparecem já neste aparelho, mesmo se a gravação para todos falhar
+  const gravar=async()=>gravarArq(COMBOS_ARQ,await cifrar({atualizado:new Date().toISOString(),combos:j.combos}),"Combos (tabela nova)");
+  let g=null;
+  try{if(ghToken)g=await gravar();
+    // chave antiga guardada no aparelho: tenta de novo com a chave do site
+    if(g&&(g.status===401||g.status===403)){const velha=ghToken;ghToken="";await lerChaveSite();if(ghToken&&ghToken!==velha)g=await gravar();else ghToken=velha}
+  }catch(e){g=null}
+  if(g&&g.ok){history.replaceState(null,"",location.pathname);setStatus(combos.length+" combos salvos no site para todos.",false,true)}
+  else setStatus(combos.length+" combos só neste aparelho. "+(!ghToken?"Falta liberar o cadastro de lotes.":g&&(g.status===401||g.status===403)?"A chave do GitHub não foi aceita.":"Não foi possível salvar para todos. Abra o link de novo."),true);
 }
+// Link aberto com o site já aberto na mesma aba: a página não recarrega, só muda o endereço
+window.addEventListener("hashchange",async()=>{if(!STATIC||!chaveSite||!produtos.length||!/^#combos=/.test(location.hash))return;await receberCombos();renderChips();renderList();renderTable(true);draw()});
 let filaPrecos=Promise.resolve();
 function salvarPrecoSite(p,patch){Object.assign(p,patch);const sku=String(p.sku||p.id);precosPend.add(sku);if("gramas" in patch||"porUnidade" in patch)unServ.add(sku);
   filaPrecos=filaPrecos.then(async()=>{
