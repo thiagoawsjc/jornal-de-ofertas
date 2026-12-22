@@ -81,6 +81,8 @@ button,input,select{font-family:inherit}
 .primary{background:var(--brand);color:var(--brand-fg);border:0;border-radius:12px;padding:13px 16px;font:800 15px var(--font-body);cursor:pointer;text-transform:uppercase;letter-spacing:.04em}
 .primary:disabled{opacity:.5;cursor:default}
 .hint{font-size:12px;color:var(--muted);margin:0}
+.pcombo{grid-template-columns:92px minmax(0,1fr)}.pcombo .ph{width:92px;display:flex;gap:2px}.pcombo .ph img{width:45px;height:52px}
+.combotit{font:800 14px var(--font-body);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 8px}#combosTab table{min-width:0}#combosTab .par td{border-bottom:0}#combosTab .thumb{width:40px}
 .pwrap{position:relative;display:grid}
 .pwrap .pitem{padding-right:44px}
 .pbtns{position:absolute;top:50%;right:8px;transform:translateY(-50%);display:grid;gap:6px}
@@ -303,7 +305,7 @@ tr.inativo td{opacity:.45}
       <span class="hint" id="editHint"></span>
       <div style="display:flex;gap:8px;align-items:center"><span class="saved" id="savedMsg"></span><button class="btn" id="novo" type="button" hidden>Adicionar produto</button></div>
     </div>
-    <div class="tablebox">
+    <div class="tablebox" id="prodTab">
       <table>
         <thead><tr>
           <th>Foto</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Categoria</th><th class="n">ST</th><th title="Preço por unidade: marque e informe o peso da unidade em gramas">Un. (g)</th><th class="n">Tabela</th><th class="n">1 cx</th><th class="n">2+ cx</th><th class="n" colspan="2">Acima de N cx</th><th class="n">Desc. máx</th><th>Unidade</th><th>Info da caixa</th><th>Validade</th><th>Oportunidade (lotes)</th><th>No story</th><th></th>
@@ -311,6 +313,7 @@ tr.inativo td{opacity:.45}
         <tbody id="tbody"><tr><td colspan="19" class="empty">Carregando…</td></tr></tbody>
       </table>
     </div>
+    <div id="combosTab" hidden><h2 class="combotit">Combos · mínimo 1 cx de cada</h2><div class="tablebox"><table><thead id="combosHead"></thead><tbody id="combosBody"></tbody></table></div></div>
     <input type="file" id="fileFoto" accept="image/*" hidden>
   </section>
 </div>
@@ -318,7 +321,7 @@ tr.inativo td{opacity:.45}
 <script>
 (function(){
 const CATS=["Bacon e suínos","Linguiças","Salsicha","Mortadelas","Frios","Carnes"];
-const LIB=["990699", "997777", "27334", "32383", "32385", "32386", "32388", "39468", "39472", "39473", "39477", "39492", "39494", "39495", "39498", "39508", "39509", "39510", "39511", "39512", "39515", "39592", "39672", "39674", "39676", "39723", "40205", "43617", "44176", "44177", "44414", "62272", "233149", "233779", "233829", "239409", "241319", "988915", "989973", "990196", "995267", "995271", "995865", "997779", "998374", "999842", "999843", "999844", "995325", "995334", "995335", "995336", "996663", "995337", "995857", "992553", "992555", "993571", "994828", "993156", "995265", "997572", "997663", "999852", "999854", "999840", "999856", "999858", "995572"];
+const LIB=["990699", "997777", "27334", "32383", "32385", "32386", "32388", "39468", "39472", "39473", "39477", "39492", "39494", "39495", "39498", "39508", "39509", "39510", "39511", "39512", "39515", "39592", "39672", "39674", "39676", "39723", "40205", "43617", "44176", "44177", "44414", "62272", "233149", "233779", "233829", "239409", "241319", "988915", "989973", "990196", "995267", "995271", "995865", "997779", "998374", "999842", "999843", "999844", "995325", "995334", "995335", "995336", "996663", "995337", "995857", "992553", "992555", "993571", "994828", "993156", "995265", "997572","997671", "997663", "999852", "999854", "999840", "999856", "999858", "995572"];
 const MAX=16,POR=8;
 const STATIC=!!document.querySelector('meta[name="site-estatico"]');
 const $=id=>document.getElementById(id);
@@ -339,7 +342,7 @@ function tiers(p){
   return t;
 }
 function best(p){const t=tiers(p);return t.length?t[t.length-1].v:null}
-function desc(p){const b=best(p);if(!p.tabela||b==null)return null;return Math.round((1-b/p.tabela)*100)}
+function desc(p){if(p.combo)return p.desc;const b=best(p);if(!p.tabela||b==null)return null;return Math.round((1-b/p.tabela)*100)}
 function imgUrl(p){return p.img||""}
 /* ---------- Prazos de pagamento ---------- */
 // Preços da planilha = 28 dias. 7 dias = 28 dias / 1,015; cada 7 dias a mais soma 0,5% sobre o preço de 7 dias.
@@ -368,7 +371,7 @@ function salvarUn(p,patch){
 // Arte: nenhum prazo marcado = preço da planilha sem falar de prazo. Marcados: o menor vai no preço grande, os outros numa linha menor.
 let prazosArte=store.get("prazosArte2",[]).filter(d=>PRAZOS.includes(d));
 function prazoPrincipal(){return prazosArte.length?Math.min(...prazosArte):null}
-function paraArte(p){const M=prazoPrincipal();const g=gramasDe(p);const st=stNaArte(p);
+function paraArte(p){if(p.combo)return comboArte(p);const M=prazoPrincipal();const g=gramasDe(p);const st=stNaArte(p);
   const conv=comSt=>{const o={...p};PRECO_CAMPOS.forEach(k=>{let v=M?noPrazo(p[k],M,p):p[k];if(comSt)v=comST(v,p);o[k]=g?porUn(v,p):v});return o};
   const dup=stDuplo(p);const o=conv(st);if(dup){o._sem=conv(false);o._st=true}
   o._extras=[];
@@ -377,6 +380,19 @@ function paraArte(p){const M=prazoPrincipal();const g=gramasDe(p);const st=stNaA
   if(g)o.unidade="UN";
   o._lotes=oportArte?lotesAtivos(p).slice().sort((a,b)=>a.preco-b.preco).slice(0,2).map(l=>{const v=Number(l.preco);const un=x=>g?porUn(x,p):x;return {val:l.validade,v:un(st?comST(v,p):v),v0:dup?un(v):null}}):[];
   return o}
+/* ---------- Combos (22/12, Thiago) ---------- */
+// Cada combo é um par de produtos com preço próprio, só vale levando no mínimo 1 caixa de cada um.
+// combos = [{id, desc, itens:[{sku, tabela, p:{"7","14","21","28"}}, {…}]}]. Preços por kg, SEM ST. Aqui o preço de cada prazo
+// vem pronto da tabela de combos (vale também para Hans e Eder) e nunca altera o preço normal do produto.
+let combos=[];
+function prodCombo(q){return produtos.find(p=>String(p.sku||p.id)===String(q.sku))||{sku:q.sku,titulo:q.nome||q.sku,marca:q.marca,img:q.img,st:q.st}}
+function lerCombos(L){combos=(L||[]).filter(c=>c&&c.itens&&c.itens.length===2).map(c=>({...c,combo:true}))}
+function nomeCombo(c){return c.itens.map(q=>{const p=prodCombo(q);return p.titulo||p.nome}).join(" + ")}
+function precoCombo(q,d,comSt){const p=prodCombo(q),v=q.p[d];return porUn(comSt?comST(v,p):v,p)}
+function comboArte(c){const M=prazoPrincipal(),d=M||28;
+  return {...c,_prazo:M,itens:c.itens.map(q=>{const p=prodCombo(q),st=stNaArte(p),dup=stDuplo(p);
+    return {nome:p.titulo||p.nome||"",img:imgUrl(p),unidade:gramasDe(p)?"UN":p.unidade||"",v:precoCombo(q,d,st),v0:dup?precoCombo(q,d,false):null,
+      extras:prazosArte.filter(x=>x!==M).map(x=>x+" DIAS "+(dup?brl(precoCombo(q,x,false))+" / C/ ST ":"")+brl(precoCombo(q,x,st)))}})}}
 let prazoTab=store.get("prazoTab","todos");
 /* ---------- ST (substituição tributária) ---------- */
 // % de ST por SKU (relação de 08/12/2026). Os preços dos dados são SEM ST; com ST = preço × (1 + %ST), arredondado em centavos.
@@ -410,16 +426,16 @@ $("tabStory").onclick=()=>setTab("story");$("tabTabela").onclick=()=>setTab("tab
 setTab(store.get("tab","story"));
 
 /* ---------- Lista de seleção ---------- */
-const DOT={Marba:"#0B1F4B",Eder:"#C40010",Hans:"#0F6BA8","Outras":"#8A746D"};
+const DOT={Marba:"#0B1F4B",Eder:"#C40010",Hans:"#0F6BA8","Outras":"#8A746D",Combos:"#E07A00"};
 let marcaF=store.get("marcaF","Todas");
 function grupoMarca(p){return marcaDe(p)||"Outras"}
 function marcasPresentes(){const g=[...MARCAS,"Outras"];return g.filter(m=>produtos.some(p=>grupoMarca(p)===m))}
 function brandChips(id){
   const box=$(id);box.textContent="";
-  ["Todas",...marcasPresentes()].forEach(m=>{const b=document.createElement("button");b.type="button";b.className="chip";b.setAttribute("aria-pressed",m===marcaF);
+  ["Todas",...marcasPresentes(),...(combos.length?["Combos"]:[])].forEach(m=>{const b=document.createElement("button");b.type="button";b.className="chip";b.setAttribute("aria-pressed",m===marcaF);
     if(DOT[m]){const d=document.createElement("span");d.className="dot";d.style.background=DOT[m];b.appendChild(d)}
     b.appendChild(document.createTextNode(m==="Todas"?"Todas as marcas":m));
-    const c=document.createElement("span");c.className="cnt";c.textContent=m==="Todas"?produtos.length:produtos.filter(p=>grupoMarca(p)===m).length;b.appendChild(c);
+    const c=document.createElement("span");c.className="cnt";c.textContent=m==="Todas"?produtos.length:m==="Combos"?combos.length:produtos.filter(p=>grupoMarca(p)===m).length;b.appendChild(c);
     b.onclick=()=>{marcaF=m;store.set("marcaF",m);renderChips();renderList();renderTable(true)};box.appendChild(b)});
 }
 function renderChips(){
@@ -428,9 +444,10 @@ function renderChips(){
 function renderList(){
   const box=$("plist");box.textContent="";const ordem=ordenados().map(p=>p.id);
   const q=busca.toLowerCase();
-  if(!marcasPresentes().includes(marcaF))marcaF="Todas";
+  if(marcaF==="Combos"?!combos.length:!marcasPresentes().includes(marcaF))marcaF="Todas";
   const vis=produtos.filter(p=>p.ativo!==false&&(marcaF==="Todas"||grupoMarca(p)===marcaF)&&(cat==="Todas"||p.categoria===cat)&&(!q||(p.titulo||"").toLowerCase().includes(q)||(p.nome||"").toLowerCase().includes(q)||String(p.sku).includes(q)));
-  if(!vis.length){const d=document.createElement("div");d.className="empty";d.textContent=produtos.length?"Nenhum produto com esse filtro.":"Nenhum produto cadastrado ainda. Adicione na aba Tabela de preços.";box.appendChild(d)}
+  const visC=(marcaF==="Todas"||marcaF==="Combos")?combos.filter(c=>!q||nomeCombo(c).toLowerCase().includes(q)||c.id.includes(q)||"combo".startsWith(q)):[];
+  if(!vis.length&&!visC.length){const d=document.createElement("div");d.className="empty";d.textContent=produtos.length?"Nenhum produto com esse filtro.":"Nenhum produto cadastrado ainda. Adicione na aba Tabela de preços.";box.appendChild(d)}
   let gAtual=null;
   vis.slice().sort((a,b)=>[...MARCAS,"Outras"].indexOf(grupoMarca(a))-[...MARCAS,"Outras"].indexOf(grupoMarca(b))).forEach(p=>{
     const g=grupoMarca(p);
@@ -446,7 +463,7 @@ function renderList(){
     tx.append(nm);
 
     b.append(ph,tx);
-    b.onclick=()=>{const k=sel.indexOf(p.id);if(k>=0)sel.splice(k,1);else{if(sel.length>=MAX){setStatus("Cabem até "+MAX+" produtos ("+POR+" em cada encarte). Tire um antes de incluir outro.",true);return}sel.push(p.id)}store.set("sel",sel);renderList();draw()};
+    b.onclick=()=>alternar(p.id);
     const wr=document.createElement("div");wr.className="pwrap";wr.appendChild(b);
     if(podeLotes()){const bx=document.createElement("div");bx.className="pbtns";
       const eb=document.createElement("button");eb.type="button";eb.className="lotebtn";eb.textContent="✎";eb.style.fontSize="15px";eb.title="Editar item";eb.setAttribute("aria-label","Editar "+(p.titulo||p.nome));eb.onclick=()=>abrirItem(p);
@@ -454,11 +471,17 @@ function renderList(){
       bx.append(eb,lb);wr.appendChild(bx)}
     box.appendChild(wr);
   });
+  if(visC.length){const h=document.createElement("div");h.className="grp";const d=document.createElement("span");d.className="dot";d.style.background=DOT.Combos;h.append(d,document.createTextNode("Combos"));box.appendChild(h)}
+  visC.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="pitem pcombo";const i=ordem.indexOf(c.id);b.setAttribute("aria-pressed",i>=0);
+    const ph=document.createElement("span");ph.className="ph";c.itens.forEach(q=>{const im=document.createElement("img");im.src=imgUrl(prodCombo(q));im.alt="";im.loading="lazy";ph.appendChild(im)});
+    if(i>=0){const n=document.createElement("span");n.className="num";n.textContent=i+1;ph.appendChild(n)}
+    const nm=document.createElement("span");nm.className="nm";nm.textContent=nomeCombo(c);b.append(ph,nm);b.onclick=()=>alternar(c.id);box.appendChild(b)});
   const n=selected().length;$("selCount").textContent="";
   $("baixar").textContent=(STATIC?"Baixar / enviar ":"Baixar ")+(n>POR?"os 2 encartes":STATIC?"story":"imagem do story");
   $("baixar").disabled=!n;
 }
-function selected(){return sel.map(id=>produtos.find(p=>p.id===id)).filter(p=>p&&p.ativo!==false)}
+function alternar(id){const k=sel.indexOf(id);if(k>=0)sel.splice(k,1);else{if(selected().length>=MAX){setStatus("Cabem até "+MAX+" produtos ("+POR+" em cada encarte). Tire um antes de incluir outro.",true);return}sel.push(id)}store.set("sel",sel);renderList();draw()}
+function selected(){return sel.map(id=>produtos.find(p=>p.id===id)||combos.find(c=>c.id===id)).filter(p=>p&&p.ativo!==false)}
 $("busca").oninput=e=>{busca=e.target.value;renderList()};
 $("limpar").onclick=()=>{sel=[];store.set("sel",sel);renderList();draw()};
 
@@ -484,7 +507,7 @@ const THEMES={
 };
 const MARCAS=["Marba","Eder","Hans"];
 const LOGOS={Marba:"logos/marba.png",Eder:"logos/eder.png",Hans:"logos/hans.png"};
-function marcaDe(p){if(MARCAS.includes(p.marca))return p.marca;const n=((p.nome||"")+" "+(p.titulo||"")).toUpperCase();if(/EDER/.test(n))return "Eder";if(/HANS|TORRESMO/.test(n))return "Hans";if(/MARBA|MORT|ROYAL|PAULIC|SUPERIORE|JERKED|LINGUICA TIPO|PRESUNTO COZ|PEITO DE PERU/.test(n))return "Marba";return ""}
+function marcaDe(p){if(p.combo)return "";if(MARCAS.includes(p.marca))return p.marca;const n=((p.nome||"")+" "+(p.titulo||"")).toUpperCase();if(/EDER/.test(n))return "Eder";if(/HANS|TORRESMO/.test(n))return "Hans";if(/MARBA|MORT|ROYAL|PAULIC|SUPERIORE|JERKED|LINGUICA TIPO|PRESUNTO COZ|PEITO DE PERU/.test(n))return "Marba";return ""}
 let C=THEMES.mix;
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 // Linha dos outros prazos: tira itens do fim (e depois abrevia) até caber na largura
@@ -712,7 +735,7 @@ function temaDe(items){
 const ORDENS=[["inclusao","Ordem de inclusão"],["desconto","Maior desconto"],["preco","Menor preço"],["categoria","Categoria"],["marca","Marca"]];
 function ordenados(){
   const s=selected();const pos=new Map(s.map((p,i)=>[p.id,i]));const inc=(a,b)=>pos.get(a.id)-pos.get(b.id);
-  const pr=p=>{const v=best(paraArte(p)._sem||paraArte(p));return v==null?Infinity:v};
+  const pr=p=>{if(p.combo)return Math.min(...comboArte(p).itens.map(i=>i.v0??i.v));const v=best(paraArte(p)._sem||paraArte(p));return v==null?Infinity:v};
   if(ordemArte==="desconto")return s.slice().sort((a,b)=>((desc(b)??-1)-(desc(a)??-1))||inc(a,b));
   if(ordemArte==="preco")return s.slice().sort((a,b)=>(pr(a)-pr(b))||inc(a,b));
   if(ordemArte==="categoria"){const c=p=>{const k=CATS.indexOf(p.categoria);return k<0?99:k};return s.slice().sort((a,b)=>(c(a)-c(b))||inc(a,b))}
@@ -723,7 +746,7 @@ function renderOrdem(){const box=$("ordemChips");if(!box)return;box.innerHTML=""
 function paginas(){const s=ordenados();return s.length>POR?[s.slice(0,POR),s.slice(POR,MAX)]:[s]}
 async function carregarArte(lista){
   const items=(lista||selected()).map(paraArte);
-  const imgs=await Promise.all(items.map(p=>loadImg(imgUrl(p))));
+  const imgs=await Promise.all(items.map(p=>p.combo?Promise.all(p.itens.map(i=>loadImg(i.img))):loadImg(imgUrl(p))));
   try{await Promise.all([document.fonts.load("900 100px Archivo"),document.fonts.load("800 40px Archivo"),document.fonts.load("600 30px Archivo")])}catch(e){}
   const {T,marcas}=temaDe(items);
   const modelo=await loadImg(MODELO);
@@ -810,10 +833,10 @@ function renderArte(ctx,est,A,tx,lay,rec){
     const hA=areaBot-areaTop;const cols=n<=4?1:2;const rows=Math.ceil(n/cols);const gap=16,pad=AREA.x+6;
     const cw=(W-pad*2-gap*(cols-1))/cols;const ch=Math.min(n===1?900:cols===1?620:1000,(hA-gap*(rows-1))/rows);
     const used=rows*ch+gap*(rows-1);const off=areaTop+Math.max(0,(hA-used)/2);
-    items.forEach((p,i)=>{const c=i%cols,r=Math.floor(i/cols);let x=pad+c*(cw+gap),w=cw;const yy=off+r*(ch+gap);if(cols===2&&n%2===1&&i===n-1){x=pad;w=W-pad*2}card(ctx,p,imgs[i],x,yy,w,ch,T)});
+    items.forEach((p,i)=>{const c=i%cols,r=Math.floor(i/cols);let x=pad+c*(cw+gap),w=cw;const yy=off+r*(ch+gap);if(cols===2&&n%2===1&&i===n-1){x=pad;w=W-pad*2}(p.combo?cardCombo:card)(ctx,p,imgs[i],x,yy,w,ch,T)});
   });
   // prazo de pagamento (uma vez só) no lado direito da barra azul
-  const MP=prazoPrincipal();const soCom=stArte==="com"&&items.some(p=>stDe(p)!=null);
+  const MP=prazoPrincipal();const soCom=stArte==="com"&&items.some(p=>p.combo||stDe(p)!=null);
   const lin=MP?["PAGAMENTO EM",MP+" DIAS"+(soCom?" · COM ST":"")]:soCom?["PREÇOS","COM ST"]:["CONDIÇÕES ESPECIAIS","POR TEMPO LIMITADO!"];
   textoBarra(ctx,lin,T);
   ctx.textAlign="center";ctx.textBaseline="alphabetic";
@@ -946,6 +969,52 @@ function card(ctx,p,img,x,y,w,h,T){
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
 }
 
+/* ---------- Cartão de combo ---------- */
+// Recorta a margem branca ou transparente, para as duas fotos ficarem do mesmo tamanho e bem perto
+const recCache=new Map();
+function recorte(img){let c=recCache.get(img.src);if(c)return c;c={x:0,y:0,w:img.width,h:img.height};
+  try{const k=Math.min(1,320/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*k)),h=Math.max(1,Math.round(img.height*k));const cv=document.createElement("canvas");cv.width=w;cv.height=h;const g=cv.getContext("2d");g.drawImage(img,0,0,w,h);
+    const d=g.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(d[i+3]>24&&(d[i]<244||d[i+1]<244||d[i+2]<244)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+    if(x1>=x0)c={x:x0/k,y:y0/k,w:(x1-x0+1)/k,h:(y1-y0+1)/k}}catch(e){}
+  recCache.set(img.src,c);return c}
+function fotoCombo(ctx,img,x,y,w,h){if(!img){semFoto(ctx,x+w*.06,y,w*.88,h);return}const r=recorte(img),s=Math.min(w/r.w,h/r.h),dw=r.w*s,dh=r.h*s;ctx.drawImage(img,r.x,r.y,r.w,r.h,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+function maisCombo(ctx,cx,cy,R){
+  ctx.save();ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=R*.35;ctx.shadowOffsetY=R*.1;const g=ctx.createLinearGradient(0,cy-R,0,cy+R);g.addColorStop(0,"#FFE23A");g.addColorStop(1,"#FFC400");ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fill();ctx.restore();
+  ctx.lineWidth=R*.14;ctx.strokeStyle="#FFFFFF";ctx.beginPath();ctx.arc(cx,cy,R-ctx.lineWidth/2,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle="#C8000D";const a=R*.52,b=R*.17;ctx.fillRect(cx-a,cy-b,a*2,b*2);ctx.fillRect(cx-b,cy-a,b*2,a*2)}
+// Faixa vermelha "COMBO" em cima, as duas fotos unidas por um "+" e o preço de cada produto. Cartão alto: preço embaixo de cada foto. Cartão baixo: fotos à esquerda.
+function cardCombo(ctx,p,imgs,x,y,w,h){
+  const bw=Math.max(4,Math.min(7,h*.012)),R=24;
+  ctx.save();ctx.shadowColor="rgba(0,0,0,.28)";ctx.shadowBlur=16;ctx.shadowOffsetY=5;ctx.fillStyle="#FFFFFF";rr(ctx,x,y,w,h,R);ctx.fill();ctx.restore();
+  const hh=Math.max(40,Math.min(92,h*.15,w*.11));
+  ctx.save();rr(ctx,x,y,w,h,R);ctx.clip();const g=ctx.createLinearGradient(0,y,0,y+hh);g.addColorStop(0,"#F0222B");g.addColorStop(1,"#A8000C");ctx.fillStyle=g;ctx.fillRect(x,y,w,hh);ctx.restore();
+  ctx.lineWidth=bw;ctx.strokeStyle="#FFC400";rr(ctx,x+bw/2,y+bw/2,w-bw,h-bw,R-bw/2);ctx.stroke();
+  const P=Math.max(14,Math.min(26,h*.05)),my=y+hh/2+2;
+  ctx.textBaseline="middle";ctx.textAlign="left";ctx.font="900 "+Math.round(hh*.72)+"px Archivo";ctx.fillStyle="#FFE23A";ctx.fillText("COMBO",x+P+4,my);const cw=ctx.measureText("COMBO").width;
+  const rw=w-P*2-cw-hh*.5;const rt=cabe(ctx,["LEVE NO MÍNIMO 1 CAIXA DE CADA","MÍNIMO 1 CAIXA DE CADA","MÍNIMO 1 CX DE CADA"],"900 {s}px Archivo",Math.round(hh*.46),rw,Math.max(18,Math.round(hh*.36)));
+  ctx.textAlign="right";ctx.fillStyle="#FFFFFF";ctx.fillText(rt,x+w-P-4,my);
+  const top=y+hh+P*.6,bot=y+h-P,H=bot-top,alto=h/w>(w>700?.8:.68);const it=p.itens;
+  const nome=(q,cx,cy,mw,mh,fs,al)=>{const t=q.nome.toUpperCase();let s=fs,L;for(;;){ctx.font="900 "+s+"px Archivo";L=wrap(ctx,t,mw,9);if((L.length<=2&&L.length*s*1.08<=mh&&L.every(l=>ctx.measureText(l).width<=mw))||s<=fs*.4)break;s-=1}L=wrap(ctx,t,mw,2);
+    ctx.fillStyle=AZUL;ctx.textAlign=al;ctx.textBaseline="middle";L.forEach((l,j)=>ctx.fillText(l,cx,cy+(j-(L.length-1)/2)*s*1.04))};
+  const preco=(q,px,py,pw,ph)=>{const eh=q.extras.length?Math.min(Math.max(ph*.26,24),ph*.4,38):0;pilhaPrecos(ctx,px,py,pw,ph-eh,[{q:"1 CX OU +",v:q.v,v0:q.v0,best:true}],q.unidade);
+    if(eh){const cu=q.extras.map(e=>e.replace(" DIAS R$ ","D ").replace(" / C/ ST R$ ","/"));const t=cabe(ctx,[q.extras.join("  ·  "),cu.join("  ·  "),cu.join(" · ")],"800 {s}px Archivo",Math.round(eh*.8),pw,12);ctx.fillStyle=AZUL;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(t,px+pw/2,py+ph-eh*.42)}};
+  const d=desc(p);
+  if(alto){
+    const gap=P,col=(w-P*2-gap)/2,ph=Math.min(H*.3,col*.36,150),nh=Math.min(H*.17,col*.24,96),fh=H-ph-nh-P*.4;
+    it.forEach((q,i)=>{const cx=x+P+i*(col+gap);fotoCombo(ctx,imgs[i],cx+col*.05,top,col*.9,fh);nome(q,cx+col/2,top+fh+nh/2+P*.2,col,nh,Math.round(nh*.5),"center");preco(q,cx,bot-ph,col,ph)});
+    maisCombo(ctx,x+w/2,top+fh/2,Math.min(fh*.17,w*.055,54));
+    if(d>0){const r=Math.min(col*.2,fh*.2,84);seloOval(ctx,pctBR(d),x+P*.6+r*1.2,top+r*.8,r)}
+  }else{
+    const fw=w*(w>700?.44:.42),fc=(fw-P*.4)/2;
+    it.forEach((q,i)=>fotoCombo(ctx,imgs[i],x+P*.8+i*(fc+P*.4),top,fc,H));
+    maisCombo(ctx,x+P*.8+fw/2,top+H/2,Math.min(H*.13,fc*.2,34));
+    if(d>0){const r=Math.min(fc*.36,H*.17,58);seloOval(ctx,pctBR(d),x+P*.5+r*1.2,top+r*.6,r)}
+    const tx=x+P*.8+fw+P*.8,tw=x+w-P-tx,bg=P*.5,bh=(H-bg)/2;
+    it.forEach((q,i)=>{const by=top+i*(bh+bg),nh=bh*(w>700?.32:.4);nome(q,tx,by+nh/2,tw,nh,Math.round(Math.min(nh*.8,tw*.1)),"left");preco(q,tx,by+nh+2,tw,bh-nh-2)});
+  }
+  ctx.textAlign="left";ctx.textBaseline="alphabetic";
+}
+
 /* ---------- Janela de lotes ---------- */
 let loteP=null;
 function renderLotes(){const p=produtos.find(q=>q.id===loteP);if(!p)return;const box=$("loteLista");box.textContent="";
@@ -1014,6 +1083,21 @@ const precosPend=new Set(),unServ=new Set();
 async function lerPrecosSite(){
   try{const enc=await lerArqServ(PRECOS_ARQ);if(!enc)return;const j=await abrir(chaveSite,enc);const m=j.precos||{};
     produtos.forEach(p=>{const k=String(p.sku||p.id);const a=m[k];if(!a||precosPend.has(k))return;Object.assign(p,a);if("gramas" in a||"porUnidade" in a)unServ.add(k)})}catch(e){}
+}
+/* Combos: dados/combos.enc.json (criptografado com a senha). A tabela nova chega em dados/combos-entrada.json, criptografada com uma
+   chave de uso único que vem no link (#combos=…); quem abre o link com a senha grava a tabela no site para todos. */
+const COMBOS_ARQ="dados/combos.enc.json",COMBOS_ENTRADA="dados/combos-entrada.json";
+async function lerCombosSite(){try{const enc=await lerArqServ(COMBOS_ARQ);if(enc)lerCombos((await abrir(chaveSite,enc)).combos)}catch(e){}}
+async function receberCombos(){
+  const m=/^#combos=([\w-]+)$/.exec(location.hash);if(!m)return;
+  const falha=t=>setStatus(t,true);
+  try{const r=await fetch(COMBOS_ENTRADA+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const enc=await r.json();
+    const k=await crypto.subtle.importKey("raw",b64d(m[1].replace(/-/g,"+").replace(/_/g,"/")),"AES-GCM",false,["decrypt"]);
+    const j=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(enc.iv)},k,b64d(enc.data))));
+    if(!ghToken){lerCombos(j.combos);falha("Combos abertos só neste aparelho. Libere o cadastro de lotes e abra o link de novo.");return}
+    const g=await gravarArq(COMBOS_ARQ,await cifrar({atualizado:new Date().toISOString(),combos:j.combos}),"Combos (tabela nova)");
+    if(!g.ok)throw 0;lerCombos(j.combos);history.replaceState(null,"",location.pathname+location.search);marcaF="Combos";setStatus(combos.length+" combos salvos no site para todos.",false,true);return true;
+  }catch(e){falha("Não foi possível salvar os combos. Abra o link de novo.")}
 }
 let filaPrecos=Promise.resolve();
 function salvarPrecoSite(p,patch){Object.assign(p,patch);const sku=String(p.sku||p.id);precosPend.add(sku);if("gramas" in patch||"porUnidade" in patch)unServ.add(sku);
@@ -1130,7 +1214,22 @@ $("fileFoto").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f||!fotoAlvo||!assets)return;
   try{setStatus("Enviando foto…");const r=await assets.upload(f);await salvar(fotoAlvo,{img:r.url});setStatus("Foto atualizada.")}catch(err){setStatus("Não foi possível enviar a foto.",true)}
 };
+function renderCombosTab(){
+  const ver=combos.length>0&&(marcaF==="Todas"||marcaF==="Combos");$("combosTab").hidden=!ver;$("prodTab").hidden=marcaF==="Combos"&&ver;if(!ver)return;
+  const pz=prazoTab==="todos"?PRAZOS:[prazoTab];const td=(tr,t,c,tag)=>{const e=document.createElement(tag||"td");if(c)e.className=c;if(t!=null)e.textContent=t;tr.appendChild(e);return e};
+  const hd=$("combosHead");hd.textContent="";const hr=document.createElement("tr");["Foto","SKU","Produto"].forEach(t=>td(hr,t,"","th"));["Tabela","Desc.",...pz.map(d=>d+" dias")].forEach(t=>td(hr,t,"n","th"));hd.appendChild(hr);
+  const tb=$("combosBody");tb.textContent="";
+  combos.forEach(c=>c.itens.forEach((q,i)=>{const p=prodCombo(q);const tr=document.createElement("tr");if(!i)tr.className="par";
+    const im=document.createElement("img");im.className="thumb";im.src=imgUrl(p);im.alt="";im.loading="lazy";td(tr).appendChild(im);td(tr,q.sku);td(tr,(i?"+ ":"")+(p.titulo||p.nome)+(gramasDe(p)?" (un.)":""));
+    td(tr,num(porUn(q.tabela,p)),"n");const s=document.createElement("span");s.className="off";s.textContent="-"+pctBR(c.desc)+"%";td(tr,null,"n").appendChild(s);
+    const semSt=stDe(p)==null||stTab==="sem";
+    pz.forEach(d=>{const g=document.createElement("div");g.className="pz";g.style.gridTemplateColumns="auto";const ln=(v,cl)=>{const e=document.createElement("span");e.className=cl;e.style.fontSize="14px";e.textContent=num(v);g.appendChild(e)};
+      if(semSt||stTab==="ambos")ln(precoCombo(q,d,false),"um");if(!semSt)ln(precoCombo(q,d,true),"cst");td(tr,null,"n").appendChild(g)});
+    tb.appendChild(tr)}));
+}
+function pctBR(d){return String(d).replace(".",",")}
 function renderTable(force){
+  renderCombosTab();
   const tb=$("tbody");
   if(!force&&tb.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return; // não atrapalha quem está digitando
   tb.textContent="";
@@ -1281,11 +1380,12 @@ renderPrazoUI();renderChips();renderList();fillFields();draw();
       setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
     }catch(e){setStatus("Não foi possível carregar os produtos. Verifique a conexão e recarregue a página.",true)}
     await lerNovosSite();produtos.sort((a,b)=>(a.ordem||0)-(b.ordem||0));
-    await lerChaveSite();await lerPrecosSite();await lerLotesSite();atualizaAcessoLotes();
+    await lerChaveSite();await lerPrecosSite();await lerLotesSite();await lerCombosSite();atualizaAcessoLotes();
     const atualizar=async()=>{if(document.hidden||document.querySelector("dialog[open]")||(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))return;
-      const antes=JSON.stringify(produtos);await lerPrecosSite();await lerLotesSite();if(JSON.stringify(produtos)!==antes){renderList();renderTable();draw()}};
+      const foto=()=>JSON.stringify([produtos,combos]),antes=foto();await lerPrecosSite();await lerLotesSite();await lerCombosSite();if(foto()!==antes){renderChips();renderList();renderTable();draw()}};
     setInterval(atualizar,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)atualizar()});
     setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
+    await receberCombos();
     fillFields();renderChips();renderList();renderTable();draw();return}
   if(!c||!c.use){setStatus("Abra esta página no Claude para carregar os produtos.",true);renderTable();return}
   const [d,u,a,dl]=await Promise.all([c.use("db"),c.use("user"),c.use("assets"),c.use("downloads")]);
@@ -1302,6 +1402,7 @@ renderPrazoUI();renderChips();renderList();fillFields();draw();
     setStatus(produtos.length?produtos.length+" produtos · atualizado agora":"Nenhum produto cadastrado ainda.");
     renderChips();renderList();renderTable();draw();
   },e=>{clearTimeout(timer);setStatus("Não foi possível carregar os produtos.",true)});
+  db.doc("config/combos").onSnapshot(s=>{lerCombos(s.exists?s.data().combos:[]);renderChips();renderList();renderTable();draw()},()=>{});
   db.doc("config/jornal").onSnapshot(s=>{if(s.exists){cfg={...cfg,...s.data()};applyCfg();fillFields();draw()}},()=>{});
 })();
 })();
