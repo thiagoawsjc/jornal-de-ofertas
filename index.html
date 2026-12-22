@@ -38,11 +38,7 @@ button,input,select{font-family:inherit}
 .filters input{flex:1 1 180px;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg)}
 .chip{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:6px 12px;font:600 13px var(--font-body);cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.brandrow .chip{display:inline-flex;align-items:center;gap:6px;font-size:14px;padding:8px 14px}
 .ordemrow .chip{font-size:13px;padding:7px 12px}
-.brandrow .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
-.brandrow .cnt{font-weight:600;color:var(--muted);font-size:12px}
-.brandrow .chip[aria-pressed="true"] .cnt{color:inherit;opacity:.8}
 .grp{grid-column:1/-1;display:flex;align-items:center;gap:8px;font:800 13px var(--font-body);text-transform:uppercase;letter-spacing:.08em;color:var(--fg);margin-top:8px}
 .grp:first-child{margin-top:0}
 .grp .dot{width:10px;height:10px;border-radius:50%}
@@ -56,7 +52,10 @@ button,input,select{font-family:inherit}
 .pitem .nm{font-weight:600;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
 .pitem .pr{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .pitem .num{position:absolute;top:2px;left:2px;background:var(--brand);color:var(--brand-fg);font:800 11px var(--font-body);border-radius:999px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}
-.selbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;padding:8px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--muted)}
+.selbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:5;display:flex;align-items:stretch;justify-content:space-between;gap:8px;margin:0 0 12px;padding:6px 0;background:var(--surface)}
+.selbar .link{flex:none;padding:0 12px;font-size:14px}
+@media (max-width:360px){.selbar .link{padding:0 8px;font-size:13px}.selbar .marcasel{font-size:14px;padding-left:10px}}
+.marcasel{flex:1 1 0;min-width:0;max-width:340px;height:42px;padding:0 28px 0 12px;border:1px solid var(--line);border-radius:10px;font:600 16px var(--font-body);color:var(--fg);cursor:pointer;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23A3131B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center/12px 8px}
 .link{background:var(--brand);border:0;color:var(--brand-fg);font:700 13px var(--font-body);cursor:pointer;padding:7px 12px;border-radius:8px}
 .preview{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;flex-direction:column;gap:12px}
 .canvasbox{background:#000;border-radius:14px;overflow:hidden;aspect-ratio:9/16;max-width:100%}
@@ -255,11 +254,10 @@ tr.inativo td{opacity:.45}
     <div class="story">
       <div class="panel">
         <h2>1. Escolha até 16 produtos</h2>
-        <div class="selbar top"><span id="selCount"></span><button class="link" id="limpar" type="button">Limpar seleção</button></div>
         <div class="filters">
           <input id="busca" type="search" placeholder="Buscar produto ou SKU" aria-label="Buscar produto">
         </div>
-        <div class="filters brandrow" id="marcaChips" role="group" aria-label="Filtrar por marca"></div>
+        <div class="selbar"><select class="marcasel" id="marcaSel" aria-label="Filtrar por marca"></select><button class="link" id="limpar" type="button">Limpar seleção</button></div>
         <div class="plist" id="plist"></div>
       </div>
       <div class="preview">
@@ -298,7 +296,7 @@ tr.inativo td{opacity:.45}
   </section>
 
   <section id="viewTabela" role="tabpanel" aria-labelledby="tabTabela" hidden>
-    <div class="filters brandrow" id="marcaChipsT" role="group" aria-label="Filtrar por marca"></div>
+    <div class="filters"><select class="marcasel" id="marcaSelT" aria-label="Filtrar por marca"></select></div>
     <div class="filters prazorow" id="prazoChips" role="group" aria-label="Prazo de pagamento"></div>
     <div class="filters prazorow" id="stChips" role="group" aria-label="Preço com ou sem ST"></div>
     <div class="toolbar">
@@ -430,16 +428,16 @@ const DOT={Marba:"#0B1F4B",Eder:"#C40010",Hans:"#0F6BA8","Outras":"#8A746D",Comb
 let marcaF=store.get("marcaF","Todas");
 function grupoMarca(p){return marcaDe(p)||"Outras"}
 function marcasPresentes(){const g=[...MARCAS,"Outras"];return g.filter(m=>produtos.some(p=>grupoMarca(p)===m))}
-function brandChips(id){
-  const box=$(id);box.textContent="";
-  ["Todas",...marcasPresentes(),...(combos.length?["Combos"]:[])].forEach(m=>{const b=document.createElement("button");b.type="button";b.className="chip";b.setAttribute("aria-pressed",m===marcaF);
-    if(DOT[m]){const d=document.createElement("span");d.className="dot";d.style.background=DOT[m];b.appendChild(d)}
-    b.appendChild(document.createTextNode(m==="Todas"?"Todas as marcas":m));
-    const c=document.createElement("span");c.className="cnt";c.textContent=m==="Todas"?produtos.length:m==="Combos"?combos.length:produtos.filter(p=>grupoMarca(p)===m).length;b.appendChild(c);
-    b.onclick=()=>{marcaF=m;store.set("marcaF",m);renderChips();renderList();renderTable(true)};box.appendChild(b)});
+function marcaSelect(id){
+  const el=$(id),ops=["Todas",...marcasPresentes(),...(combos.length?["Combos"]:[])].map(m=>[m,m+" ("+(m==="Todas"?produtos.length:m==="Combos"?combos.length:produtos.filter(p=>grupoMarca(p)===m).length)+")"]);
+  // Só refaz as opções quando mudam: a sincronização a cada 15 s não pode fechar a caixa aberta.
+  const sig=JSON.stringify(ops);
+  if(el.dataset.sig!==sig){el.dataset.sig=sig;el.textContent="";ops.forEach(([v,t])=>el.add(new Option(t,v)))}
+  el.value=ops.some(o=>o[0]===marcaF)?marcaF:"Todas";
+  el.onchange=()=>{marcaF=el.value;store.set("marcaF",marcaF);renderChips();renderList();renderTable(true)};
 }
 function renderChips(){
-  renderOrdem();brandChips("marcaChips");brandChips("marcaChipsT");
+  renderOrdem();marcaSelect("marcaSel");marcaSelect("marcaSelT");
 }
 function renderList(){
   const box=$("plist");box.textContent="";const ordem=ordenados().map(p=>p.id);
@@ -476,7 +474,7 @@ function renderList(){
     const ph=document.createElement("span");ph.className="ph";c.itens.forEach(q=>{const im=document.createElement("img");im.src=imgUrl(prodCombo(q));im.alt="";im.loading="lazy";ph.appendChild(im)});
     if(i>=0){const n=document.createElement("span");n.className="num";n.textContent=i+1;ph.appendChild(n)}
     const nm=document.createElement("span");nm.className="nm";nm.textContent=nomeCombo(c);b.append(ph,nm);b.onclick=()=>alternar(c.id);box.appendChild(b)});
-  const n=selected().length;$("selCount").textContent="";
+  const n=selected().length;
   $("baixar").textContent=(STATIC?"Baixar / enviar ":"Baixar ")+(n>POR?"os 2 encartes":STATIC?"story":"imagem do story");
   $("baixar").disabled=!n;
 }
@@ -1381,7 +1379,7 @@ renderPrazoUI();renderChips();renderList();fillFields();draw();
     }catch(e){setStatus("Não foi possível carregar os produtos. Verifique a conexão e recarregue a página.",true)}
     await lerNovosSite();produtos.sort((a,b)=>(a.ordem||0)-(b.ordem||0));
     await lerChaveSite();await lerPrecosSite();await lerLotesSite();await lerCombosSite();atualizaAcessoLotes();
-    const atualizar=async()=>{if(document.hidden||document.querySelector("dialog[open]")||(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)))return;
+    const atualizar=async()=>{if(document.hidden||document.querySelector("dialog[open]")||(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&!document.activeElement.classList.contains("marcasel")))return;
       const foto=()=>JSON.stringify([produtos,combos]),antes=foto();await lerPrecosSite();await lerLotesSite();await lerCombosSite();if(foto()!==antes){renderChips();renderList();renderTable();draw()}};
     setInterval(atualizar,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)atualizar()});
     setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
