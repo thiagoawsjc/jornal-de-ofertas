@@ -549,6 +549,38 @@
 "cx2": null,
 "extraQtd": null,
 "extraPreco": null
+},
+{
+"sku": "999842",
+"nome": "SALAME TP ITALIANO EDER - GROSSO",
+"titulo": "Salame Tp Italiano Eder Grosso",
+"marca": "Eder",
+"categoria": "Frios",
+"img": "img/999842.webp",
+"ordem": 146,
+"ativo": true,
+"st": 15.66,
+"tabela": null,
+"cx1": null,
+"cx2": null,
+"extraQtd": null,
+"extraPreco": null
+},
+{
+"sku": "997671",
+"nome": "SALSICHA VIENA HANS 3KG",
+"titulo": "Salsicha Viena Hans 3kg",
+"marca": "Hans",
+"categoria": "Salsicha",
+"img": "img/997671.webp",
+"ordem": 147,
+"ativo": true,
+"st": 3.68,
+"tabela": null,
+"cx1": null,
+"cx2": null,
+"extraQtd": null,
+"extraPreco": null
 }
 ]
 }
