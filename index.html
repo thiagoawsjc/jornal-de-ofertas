@@ -222,8 +222,8 @@ tr.inativo td{opacity:.45}
     <label for="itTabela">Tabela<input id="itTabela" inputmode="decimal" placeholder="0,00"></label>
     <label for="itCx1">1 cx<input id="itCx1" inputmode="decimal" placeholder="0,00"></label>
     <label for="itCx2">2 cx ou +<input id="itCx2" inputmode="decimal" placeholder="0,00"></label>
-    <label for="itQtd">Acima de (cx)<input id="itQtd" inputmode="numeric" placeholder="–"></label>
-    <label for="itExtra">Preço acima de N cx<input id="itExtra" inputmode="decimal" placeholder="0,00"></label>
+    <label for="itQtd">A partir de (cx)<input id="itQtd" inputmode="numeric" placeholder="–"></label>
+    <label for="itExtra">Preço a partir de N cx<input id="itExtra" inputmode="decimal" placeholder="0,00"></label>
     <label for="itMarca">Marca<select id="itMarca"></select></label>
     <label for="itCat">Categoria<select id="itCat"></select></label>
     <label for="itSt">ST (%)<input id="itSt" inputmode="decimal" placeholder="–"></label>
@@ -306,7 +306,7 @@ tr.inativo td{opacity:.45}
     <div class="tablebox" id="prodTab">
       <table>
         <thead><tr>
-          <th>Foto</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Categoria</th><th class="n">ST</th><th title="Preço por unidade: marque e informe o peso da unidade em gramas">Un. (g)</th><th class="n">Tabela</th><th class="n">1 cx</th><th class="n">2+ cx</th><th class="n" colspan="2">Acima de N cx</th><th class="n">Desc. máx</th><th>Unidade</th><th>Info da caixa</th><th>Validade</th><th>Oportunidade (lotes)</th><th>No story</th><th></th>
+          <th>Foto</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Categoria</th><th class="n">ST</th><th title="Preço por unidade: marque e informe o peso da unidade em gramas">Un. (g)</th><th class="n">Tabela</th><th class="n">1 cx</th><th class="n">2+ cx</th><th class="n" colspan="2">A partir de N cx</th><th class="n">Desc. máx</th><th>Unidade</th><th>Info da caixa</th><th>Validade</th><th>Oportunidade (lotes)</th><th>No story</th><th></th>
         </tr></thead>
         <tbody id="tbody"><tr><td colspan="19" class="empty">Carregando…</td></tr></tbody>
       </table>
@@ -332,11 +332,15 @@ let produtos=[];let cfg={titulo:"OFERTAS",subtitulo:"JORNALZINHO DE",selo:"Ofert
 let sel=store.get("sel",[]);let ordemArte=store.get("ordemArte","inclusao");let cat="Todas";let busca="";
 let db=null,canEdit=false,assets=null,downloads=null;
 
+// Faixas de caixas (24/12, Thiago): extraPreco vale A PARTIR DE extraQtd caixas, e cx2 vale de 2 até extraQtd-1.
+// extraQtd sem extraPreco só limita a faixa de 2 caixas (ex.: "2 A 5 CX", sem preço para 6 ou mais).
+function faixaCx2(p){const n=Number(p.extraQtd)||0;return n>3?"2 A "+(n-1)+" CX":n===3?"2 CX":"2 CX OU +"}
+function faixaExtra(p){return "A PARTIR DE "+(p.extraQtd||"?")+" CX"}
 function tiers(p){
   const t=[];
   if(p.cx1!=null)t.push({lab:"1 CAIXA",v:p.cx1});
-  if(p.cx2!=null)t.push({lab:"2 CAIXAS OU +",v:p.cx2});
-  if(p.extraPreco!=null)t.push({lab:"ACIMA DE "+(p.extraQtd||"?")+" CX",v:p.extraPreco});
+  if(p.cx2!=null)t.push({lab:faixaCx2(p),v:p.cx2});
+  if(p.extraPreco!=null)t.push({lab:faixaExtra(p),v:p.extraPreco});
   return t;
 }
 function best(p){const t=tiers(p);return t.length?t[t.length-1].v:null}
@@ -533,7 +537,7 @@ function logoContorno(ctx,img,x,y,w,h){
 }
 function plural(n,s,p){return n+" "+(n===1?s:p)}
 function bestTier(p){
-  const r=p.extraPreco!=null?{v:p.extraPreco,lab:"ACIMA DE "+plural(p.extraQtd||2,"CAIXA","CAIXAS")}:p.cx2!=null?{v:p.cx2,lab:"A PARTIR DE 2 CAIXAS"}:p.cx1!=null?{v:p.cx1,lab:"A PARTIR DE 1 CAIXA"}:null;
+  const r=p.extraPreco!=null?{v:p.extraPreco,lab:faixaExtra(p)}:p.cx2!=null?{v:p.cx2,lab:faixaCx2(p)}:p.cx1!=null?{v:p.cx1,lab:"A PARTIR DE 1 CAIXA"}:null;
   // prazo de pagamento sai uma vez só, no cabeçalho da arte (pedido do Thiago 08/12), não em cada item
   return r;
 }
@@ -591,14 +595,14 @@ function precoBox(ctx,x,y,w,h,v,unidade,T){
 function faixasArte(p){
   const t=[];
   if(p.cx1!=null)t.push({q:"1 CX",v:p.cx1});else if(p.tabela!=null)t.push({q:"1 CX",v:p.tabela}); // sem preço de 1 caixa = preço de tabela
-  if(p.cx2!=null)t.push({q:"2 CX OU +",v:p.cx2});
-  if(p.extraPreco!=null)t.push({q:"ACIMA DE "+(p.extraQtd||"?")+" CX",v:p.extraPreco});
+  if(p.cx2!=null)t.push({q:faixaCx2(p),v:p.cx2});
+  if(p.extraPreco!=null)t.push({q:faixaExtra(p),v:p.extraPreco});
   const s0=p._sem;if(s0){const f0=[s0.cx1!=null?s0.cx1:s0.tabela,s0.cx2,s0.extraPreco].filter(v=>v!=null);t.forEach((a,i)=>a.v0=f0[i])}
   t.sort((a,b)=>a.v-b.v); // mais barato em cima, em ordem crescente (08/12, Thiago)
   if(t.length)t[0].best=true;
   return t;
 }
-// Rótulo da quantidade em 2 linhas quando a caixinha tem altura ("ACIMA DE" / "6 CX"), para sobrar largura para o preço
+// Rótulo da quantidade em 2 linhas quando a caixinha tem altura ("A PARTIR DE" / "5 CX"), para sobrar largura para o preço
 function quebraQ(ctx,q,qS,rh){const p=q.split(" ");if(p.length<3||qS*2.2>rh*.86)return [q];let best=[q],bw=ctx.measureText(q).width;for(let i=1;i<p.length;i++){const a=p.slice(0,i).join(" "),b=p.slice(i).join(" ");const w=Math.max(ctx.measureText(a).width,ctx.measureText(b).width);if(w<bw){bw=w;best=[a,b]}}return best}
 function pilhaPrecos(ctx,x,y,w,h,list,unidade,T){
   const k=list.length;if(!k)return;
@@ -1086,13 +1090,13 @@ async function lerPrecosSite(){
    chave de uso único que vem no link (#combos=…); quem abre o link com a senha grava a tabela no site para todos. */
 const COMBOS_ARQ="dados/combos.enc.json",COMBOS_ENTRADA="dados/combos-entrada.json";
 async function lerCombosSite(){try{const enc=await lerArqServ(COMBOS_ARQ);if(enc)lerCombos((await abrir(chaveSite,enc)).combos)}catch(e){}}
+async function abrirEntrada(arq,chave){const r=await fetch(arq+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const enc=await r.json();
+  const k=await crypto.subtle.importKey("raw",b64d(chave.replace(/-/g,"+").replace(/_/g,"/")),"AES-GCM",false,["decrypt"]);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(enc.iv)},k,b64d(enc.data))))}
 async function receberCombos(){
   const m=/^#combos=([\w-]+)$/.exec(location.hash);if(!m||!chaveSite)return;
   let j;
-  try{const r=await fetch(COMBOS_ENTRADA+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const enc=await r.json();
-    const k=await crypto.subtle.importKey("raw",b64d(m[1].replace(/-/g,"+").replace(/_/g,"/")),"AES-GCM",false,["decrypt"]);
-    j=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(enc.iv)},k,b64d(enc.data))));
-  }catch(e){setStatus("Não foi possível abrir os combos. Verifique a conexão e abra o link de novo.",true);return}
+  try{j=await abrirEntrada(COMBOS_ENTRADA,m[1])}catch(e){setStatus("Não foi possível abrir os combos. Verifique a conexão e abra o link de novo.",true);return}
   lerCombos(j.combos);marcaF="Combos"; // aparecem já neste aparelho, mesmo se a gravação para todos falhar
   const gravar=async()=>gravarArq(COMBOS_ARQ,await cifrar({atualizado:new Date().toISOString(),combos:j.combos}),"Combos (tabela nova)");
   let g=null;
@@ -1103,8 +1107,39 @@ async function receberCombos(){
   if(g&&g.ok){history.replaceState(null,"",location.pathname);setStatus(combos.length+" combos salvos no site para todos.",false,true)}
   else setStatus(combos.length+" combos só neste aparelho. "+(!ghToken?"Falta liberar o cadastro de lotes.":g&&(g.status===401||g.status===403)?"A chave do GitHub não foi aceita.":"Não foi possível salvar para todos. Abra o link de novo."),true);
 }
+/* Escalonadas novas: dados/escalonadas-entrada.json, criptografado com chave de uso único que vem no link (#escalonadas=…).
+   {id, precos:{sku:{cx1,cx2,extraQtd,extraPreco}}, tabelaSeVazia:{sku:preço}}. Quem abre o link com a senha apaga o preço por quantidade
+   de caixas de TODOS os produtos e grava só os da tabela nova. Preço de tabela, lotes, combos e os outros campos não mudam.
+   O id fica gravado em "_escalonadas": abrir o mesmo link de novo não desfaz edições feitas depois. */
+const ESC_ENTRADA="dados/escalonadas-entrada.json";
+function aplicarEscalonadas(j,m){
+  produtos.forEach(p=>{const k=String(p.sku||p.id);const patch={cx1:null,cx2:null,extraQtd:null,extraPreco:null,...(j.precos[k]||{})};
+    const t=(j.tabelaSeVazia||{})[k];const atual=m[k]&&"tabela" in m[k]?m[k].tabela:p.tabela;if(t!=null&&atual==null)patch.tabela=t;
+    m[k]={...(m[k]||{}),...patch}});
+  m._escalonadas=j.id;return m}
+async function receberEscalonadas(){
+  const h=/^#escalonadas=([\w-]+)$/.exec(location.hash);if(!h||!chaveSite)return;
+  const limpa=()=>history.replaceState(null,"",location.pathname);
+  let j;try{j=await abrirEntrada(ESC_ENTRADA,h[1])}catch(e){setStatus("Não foi possível abrir as escalonadas. Verifique a conexão e abra o link de novo.",true);return}
+  if(!ghToken){setStatus("Falta liberar o cadastro de lotes para salvar as escalonadas.",true);return}
+  let trocou=false;
+  try{for(let t=0;t<4;t++){
+    const g=await gh("/contents/"+PRECOS_ARQ+"?ref=main");
+    // chave antiga guardada no aparelho: tenta de novo com a chave do site
+    if((g.status===401||g.status===403)&&!trocou){trocou=true;const velha=ghToken;ghToken="";await lerChaveSite();if(!ghToken)ghToken=velha;continue}
+    if(!g.ok&&g.status!==404)break;
+    let m={},sha;if(g.ok){const gj=await g.json();sha=gj.sha;m=(await abrir(chaveSite,lerConteudo(gj))).precos||{}}
+    if(m._escalonadas===j.id){limpa();setStatus("Escalonadas já estavam salvas no site.",false,true);return}
+    aplicarEscalonadas(j,m);
+    const conteudo=await cifrar({atualizado:new Date().toISOString(),precos:m});
+    const r=await gh("/contents/"+PRECOS_ARQ,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Escalonadas (tabela nova)",content:btoa(conteudo),branch:"main",...(sha?{sha}:{})})});
+    if(r.ok){produtos.forEach(p=>Object.assign(p,m[String(p.sku||p.id)]));limpa();setStatus("Escalonadas salvas no site para todos.",false,true);return}
+    if(r.status!==409&&r.status!==422)break;
+  }}catch(e){}
+  setStatus("Não foi possível salvar as escalonadas para todos. Abra o link de novo.",true);
+}
 // Link aberto com o site já aberto na mesma aba: a página não recarrega, só muda o endereço
-window.addEventListener("hashchange",async()=>{if(!STATIC||!chaveSite||!produtos.length||!/^#combos=/.test(location.hash))return;await receberCombos();renderChips();renderList();renderTable(true);draw()});
+window.addEventListener("hashchange",async()=>{if(!STATIC||!chaveSite||!produtos.length||!/^#(combos|escalonadas)=/.test(location.hash))return;await receberCombos();await receberEscalonadas();renderChips();renderList();renderTable(true);draw()});
 let filaPrecos=Promise.resolve();
 function salvarPrecoSite(p,patch){Object.assign(p,patch);const sku=String(p.sku||p.id);precosPend.add(sku);if("gramas" in patch||"porUnidade" in patch)unServ.add(sku);
   filaPrecos=filaPrecos.then(async()=>{
@@ -1327,7 +1362,7 @@ function row(p){
   precoCel(cell(tr,"n"),p,"cx1","1 caixa");
   precoCel(cell(tr,"n"),p,"cx2","2 caixas ou mais");
   cell(tr,"n").appendChild(inp(p,"extraQtd","qtd","Quantidade mínima"));
-  precoCel(cell(tr,"n"),p,"extraPreco","Preço acima de N caixas");
+  precoCel(cell(tr,"n"),p,"extraPreco","Preço a partir de N caixas");
   const dd=cell(tr,"n");const d=desc(p);if(d!=null){const s=document.createElement("span");s.className="off";s.textContent="-"+d+"%";dd.appendChild(s)}
   const un=cell(tr);const ui=inp(p,"unidade","txt","Unidade do preço");ui.style.width="64px";ui.placeholder="kg";un.appendChild(ui);
   const ic=cell(tr);ic.style.minWidth="150px";const ii=inp(p,"infoCaixa","txt","Informação da caixa");ii.placeholder="Ex.: 2 peças por caixa";ic.appendChild(ii);
@@ -1391,7 +1426,7 @@ renderPrazoUI();renderChips();renderList();fillFields();draw();
       const foto=()=>JSON.stringify([produtos,combos]),antes=foto();await lerPrecosSite();await lerLotesSite();await lerCombosSite();if(foto()!==antes){renderChips();renderList();renderTable();draw()}};
     setInterval(atualizar,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)atualizar()});
     setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
-    await receberCombos();
+    await receberCombos();await receberEscalonadas();
     fillFields();renderChips();renderList();renderTable();draw();return}
   if(!c||!c.use){setStatus("Abra esta página no Claude para carregar os produtos.",true);renderTable();return}
   const [d,u,a,dl]=await Promise.all([c.use("db"),c.use("user"),c.use("assets"),c.use("downloads")]);

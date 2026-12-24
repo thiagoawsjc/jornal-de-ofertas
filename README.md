@@ -9,7 +9,7 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 - **Montar story:** escolha até 8 produtos, ajuste título, faixa, validade e o seu contato, e toque em "Baixar / enviar story". No celular abre direto a lista de compartilhamento (escolha o WhatsApp). No computador, baixa o PNG.
 - **Tabela de preços:** consulta de todos os produtos com preço de tabela, preço por degrau de caixas e desconto, nos prazos de 7, 14, 21 e 28 dias (escolha um prazo ou veja todos).
 - **Sem logotipos na arte:** os logos das marcas não aparecem no story, para sobrar espaço para os produtos (a cor do tema continua seguindo a marca).
-- **Preços na arte:** cada degrau de caixas (1 cx, 2 cx ou +, acima de N cx) aparece numa linha, um embaixo do outro, todos do mesmo tamanho. O mais em conta fica em amarelo com borda e preço em vermelho. Quando a planilha não traz o preço de 1 caixa, a linha "1 CX" usa o preço de tabela (o preço de tabela é o de 1 caixa).
+- **Preços na arte:** cada degrau de caixas (1 cx, 2 cx ou +, a partir de N cx) aparece numa linha, um embaixo do outro, todos do mesmo tamanho. O mais em conta fica em amarelo com borda e preço em vermelho. Quando a planilha não traz o preço de 1 caixa, a linha "1 CX" usa o preço de tabela (o preço de tabela é o de 1 caixa).
 - **Prazo na arte:** caixinhas 7/14/21/28 dias no story. Nenhuma marcada = preço da planilha, sem falar de prazo. Marcadas: os preços saem no menor prazo marcado, com "PAGAMENTO EM N DIAS" uma vez só, numa faixa no topo (não em cada item); os outros prazos do preço mais em conta saem numa linha menor em cada item.
 
 - **ST na arte:** três opções junto dos prazos: Sem ST (padrão), Com ST (faixa "PREÇOS COM ST" no topo, ou junto do prazo) e Sem e com ST (os dois preços em cada caixinha).
@@ -33,7 +33,9 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 ## Produtos novos e preços pelo site
 
 - `dados/novos.json`: produtos do banco que ainda não estão no arquivo do mês (só nome, marca, categoria e foto, sem preço). Aparecem na tabela e no story junto com os outros; o arquivo do mês vale mais quando o mesmo SKU estiver nos dois.
-- Com o cadastro liberado (mesma chave do GitHub dos lotes), quem entra com a senha edita no site nome, tabela, 1 cx, 2 cx, quantidade e preço acima de N caixas (28 dias, sem ST). Fica em `dados/precos.enc.json`, criptografado com a senha, por SKU, e vale mais que o arquivo do mês.
+- Com o cadastro liberado (mesma chave do GitHub dos lotes), quem entra com a senha edita no site nome, tabela, 1 cx, 2 cx, quantidade e preço a partir de N caixas (28 dias, sem ST). Fica em `dados/precos.enc.json`, criptografado com a senha, por SKU, e vale mais que o arquivo do mês.
+- Faixas de caixas: `cx1` = 1 caixa; `cx2` = de 2 caixas até `extraQtd`-1 (ou "2 CX OU +" sem `extraQtd`); `extraPreco` = a partir de `extraQtd` caixas. `extraQtd` sem `extraPreco` só limita a faixa de 2 caixas ("2 A 5 CX").
+- Escalonadas novas sem a senha: gerar `dados/escalonadas-entrada.json` com AES-256-GCM e uma chave aleatória nova (`{v, iv, data}`; conteúdo `{id, precos:{sku:{cx1,cx2,extraQtd,extraPreco}}, tabelaSeVazia:{sku:preço}}`), publicar e abrir o site com `#escalonadas=<chave em base64url>`. Quem abre com a senha apaga o preço por caixas de todos os produtos e grava só os da tabela nova; tabela, lotes e combos não mudam. O mesmo `id` só é aplicado uma vez. A chave nunca vai para o repositório.
 - Na lista do story, cada produto tem ✎ (editar item: nome, preços, marca, categoria, ST, peso da unidade, preço por unidade, no story, unidade, validade e informação da caixa) e + (lotes). Aparecem para quem pode cadastrar lotes.
 
 ## Preço da unidade e marcas sem prazo
