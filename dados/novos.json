@@ -581,6 +581,21 @@
 "cx2": null,
 "extraQtd": null,
 "extraPreco": null
+},
+{
+"sku": "240159",
+"nome": "Bacon Pedaço Granel Eder 3kg",
+"titulo": "Bacon Pedaço Granel Eder 3kg",
+"marca": "Eder",
+"categoria": "Bacon e suínos",
+"img": "img/240159.webp",
+"ordem": 133,
+"ativo": true,
+"tabela": null,
+"cx1": null,
+"cx2": null,
+"extraQtd": null,
+"extraPreco": null
 }
 ]
 }
