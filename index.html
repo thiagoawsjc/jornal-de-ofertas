@@ -50,6 +50,9 @@ button,input,select{font-family:inherit}
 .pitem .ph img{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);object-fit:contain}
 .pitem .ph .no{font:800 11px var(--font-body);color:var(--muted)}
 .pitem .nm{font-weight:600;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+.pitem .tx{container-type:inline-size;min-width:0;margin-block:-7.5px}
+.dts{display:flex;flex-wrap:wrap;column-gap:10px;margin-top:2px;font-size:11px;line-height:1.15;font-variant-numeric:tabular-nums}.dts>span{white-space:nowrap}.dts b{font-weight:800}.dts .ct{display:none}
+@container (max-width:92px){.dts .lg{display:none}.dts .ct{display:inline}}
 .pitem .pr{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .pitem .num{position:absolute;top:2px;left:2px;background:var(--brand);color:var(--brand-fg);font:800 11px var(--font-body);border-radius:999px;min-width:18px;height:18px;display:grid;place-items:center;padding:0 4px}
 .selbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:5;display:flex;align-items:stretch;justify-content:space-between;gap:8px;margin:0 0 12px;padding:6px 0;background:var(--surface)}
@@ -446,6 +449,16 @@ function marcaSelect(id){
 function renderChips(){
   renderOrdem();marcaSelect("marcaSel");marcaSelect("marcaSelT");
 }
+/* ---------- Datas nos quadradinhos (29/12, Thiago) ----------
+   atualizadoEm = última edição do item (lotes e "no story" não contam); escalonadoEm = última mudança no preço por caixas;
+   incluidoEm = dia em que o combo entrou. Datas AAAA-MM-DD. Sem data conhecida, não mostra nada. */
+const CAMPOS_ESC=["cx1","cx2","extraQtd","extraPreco"];
+function carimbar(patch){const k=Object.keys(patch).filter(x=>x!=="lotes"&&x!=="ativo");if(!k.length)return patch;const h=hojeISO();return {...patch,atualizadoEm:h,...(k.some(x=>CAMPOS_ESC.includes(x))?{escalonadoEm:h}:{})}}
+function mudouEsc(a,b){return CAMPOS_ESC.some(f=>(a[f]??null)!==(b[f]??null))}
+function datasDe(p){const k=String(p.sku||p.id);const cb=combos.filter(c=>c.incluidoEm&&c.itens.some(q=>String(q.sku)===k)).map(c=>c.incluidoEm).sort().pop();
+  return [["Atualizado","Atual.",p.atualizadoEm],["Escalonado","Escal.",tiers(p).length?p.escalonadoEm:null],["Combo","Combo",cb]]}
+function linhaDatas(L){L=L.filter(x=>x[2]);if(!L.length)return null;const e=document.createElement("span");e.className="dts";const ano=String(new Date().getFullYear());
+  L.forEach(([t,c,d])=>{const l=document.createElement("span");const a=document.createElement("span");a.className="lg";a.textContent=t+" ";const k=document.createElement("span");k.className="ct";k.textContent=c+" ";const b=document.createElement("b");b.textContent=dataBR(d)+(d.slice(0,4)===ano?"":"/"+d.slice(2,4));l.append(a,k,b);e.appendChild(l)});return e}
 function renderList(){
   const box=$("plist");box.textContent="";const ordem=ordenados().map(p=>p.id);
   const q=busca.toLowerCase();
@@ -465,7 +478,7 @@ function renderList(){
     const tx=document.createElement("span");
     const nm=document.createElement("span");nm.className="nm";nm.textContent=p.titulo||p.nome;nm.style.display="block";
 
-    tx.append(nm);
+    tx.className="tx";tx.append(nm);const dt=linhaDatas(datasDe(p));if(dt)tx.append(dt);
 
     b.append(ph,tx);
     b.onclick=()=>alternar(p.id);
@@ -480,7 +493,7 @@ function renderList(){
   visC.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="pitem pcombo";const i=ordem.indexOf(c.id);b.setAttribute("aria-pressed",i>=0);
     const ph=document.createElement("span");ph.className="ph"+(c.itens.length>2?" tri":"");c.itens.forEach(q=>{const im=document.createElement("img");im.src=imgUrl(prodCombo(q));im.alt="";im.loading="lazy";ph.appendChild(im)});
     if(i>=0){const n=document.createElement("span");n.className="num";n.textContent=i+1;ph.appendChild(n)}
-    const nm=document.createElement("span");nm.className="nm";nm.textContent=nomeCombo(c);b.append(ph,nm);b.onclick=()=>alternar(c.id);box.appendChild(b)});
+    const nm=document.createElement("span");nm.className="nm";nm.textContent=nomeCombo(c);nm.style.display="block";const tx=document.createElement("span");tx.className="tx";tx.append(nm);const dt=linhaDatas([["Incluído","Incl.",c.incluidoEm]]);if(dt)tx.append(dt);b.append(ph,tx);b.onclick=()=>alternar(c.id);box.appendChild(b)});
   const n=selected().length;
   $("baixar").textContent=(STATIC?"Baixar / enviar ":"Baixar ")+(n>POR?"os 2 encartes":STATIC?"story":"imagem do story");
   $("baixar").disabled=!n;
@@ -1079,7 +1092,7 @@ function salvarLotesSite(p){const sku=String(p.sku||p.id);lotesPend.add(sku);fil
 }).catch(()=>setStatus("Não foi possível salvar os lotes. Verifique a conexão.",true));return filaLotes}
 /* Preços editados no site: dados/precos.enc.json (criptografado), por SKU, vale mais que o arquivo do mês.
    Produtos novos sem preço vêm de dados/novos.json (sem preços). */
-const PRECOS_ARQ="dados/precos.enc.json",CAMPOS_SITE=["titulo","tabela","cx1","cx2","extraQtd","extraPreco","st","gramas","porUnidade","marca","categoria","unidade","infoCaixa","validadeProd","ativo"];
+const PRECOS_ARQ="dados/precos.enc.json",CAMPOS_SITE=["titulo","tabela","cx1","cx2","extraQtd","extraPreco","st","gramas","porUnidade","marca","categoria","unidade","infoCaixa","validadeProd","ativo","atualizadoEm","escalonadoEm"];
 function editaSite(){return STATIC&&!!ghToken&&!!chaveSite}
 async function lerNovosSite(){
   try{const r=await fetch("dados/novos.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();
@@ -1093,6 +1106,36 @@ async function lerPrecosSite(){
 }
 /* Combos: dados/combos.enc.json (criptografado com a senha). A tabela nova chega em dados/combos-entrada.json, criptografada com uma
    chave de uso único que vem no link (#combos=…); quem abre o link com a senha grava a tabela no site para todos. */
+const diaISO=t=>{const d=new Date(t);return isNaN(d)?null:d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+let baseProd={}; // produtos como vêm no arquivo do mês, antes das edições
+function datarBase(quando){const d=diaISO(quando);baseProd={};produtos.forEach(p=>{if(d&&!p.atualizadoEm&&(p.tabela!=null||tiers(p).length)){p.atualizadoEm=d;if(tiers(p).length)p.escalonadoEm=d}baseProd[String(p.sku||p.id)]={...p}})}
+// Combo que já existia mantém a data em que entrou; combo novo entra com a data de hoje.
+function datarCombos(novos,antigos){const a=new Map((antigos||[]).map(c=>[c.id,c]));return novos.map(c=>{const v=a.get(c.id);const d=c.incluidoEm||(v?v.incluidoEm:hojeISO());return d?{...c,incluidoEm:d}:c})}
+async function combosServidor(){const g=await gh("/contents/"+COMBOS_ARQ+"?ref=main");if(g.status===404)return {lista:[]};if(!g.ok)throw 0;const j=await g.json();return {sha:j.sha,lista:(await abrir(chaveSite,lerConteudo(j))).combos||[]}}
+/* Uma vez só: descobre as datas das edições antigas pelo histórico do repositório (cada gravação é um commit) e grava nos dados. */
+async function historico(arq,campo){const r=await gh("/commits?sha=main&per_page=100&path="+arq);if(!r.ok)throw 0;const out=[];
+  for(const c of (await r.json()).reverse()){const g=await gh("/contents/"+arq+"?ref="+c.sha);if(g.status===404)continue;if(!g.ok)throw 0;const enc=lerConteudo(await g.json());let j;try{j=await abrir(chaveSite,enc)}catch(e){continue}out.push([diaISO(c.commit.committer.date),j[campo]])}
+  return out}
+async function montarDatas(){
+  if(!editaSite())return;
+  try{const g0=await gh("/contents/"+PRECOS_ARQ+"?ref=main");
+    if(g0.ok&&!((await abrir(chaveSite,lerConteudo(await g0.json()))).precos||{})._datas){
+      const at={},es={},ant={};
+      for(const [dia,m] of await historico(PRECOS_ARQ,"precos"))for(const k of Object.keys(m||{})){if(k[0]==="_")continue;const de=ant[k]||baseProd[k]||{},para={...de,...m[k]};
+        if(Object.keys(m[k]).some(f=>f!=="ativo"&&f!=="atualizadoEm"&&f!=="escalonadoEm"&&(de[f]??null)!==(para[f]??null)))at[k]=dia;if(mudouEsc(de,para))es[k]=dia;ant[k]=para}
+      for(let t=0;t<3;t++){const g=await gh("/contents/"+PRECOS_ARQ+"?ref=main");if(!g.ok)break;const gj=await g.json();const m=(await abrir(chaveSite,lerConteudo(gj))).precos||{};if(m._datas)break;
+        Object.keys(at).forEach(k=>{if(m[k]&&!m[k].atualizadoEm)m[k].atualizadoEm=at[k]});Object.keys(es).forEach(k=>{if(m[k]&&!m[k].escalonadoEm)m[k].escalonadoEm=es[k]});m._datas=1;
+        const r=await gh("/contents/"+PRECOS_ARQ,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Datas de atualização dos produtos",content:btoa(await cifrar({atualizado:new Date().toISOString(),precos:m})),branch:"main",sha:gj.sha})});
+        if(r.ok||(r.status!==409&&r.status!==422))break}
+      await lerPrecosSite()}
+  }catch(e){}
+  try{if((await combosServidor()).lista.some(c=>!c.incluidoEm)){
+      const d={};for(const [dia,L] of await historico(COMBOS_ARQ,"combos"))(L||[]).forEach(c=>{if(!d[c.id])d[c.id]=c.incluidoEm||dia});
+      const s=await combosServidor();const L=s.lista.map(c=>c.incluidoEm||!d[c.id]?c:{...c,incluidoEm:d[c.id]});
+      const r=await gh("/contents/"+COMBOS_ARQ,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Datas de inclusão dos combos",content:btoa(await cifrar({atualizado:new Date().toISOString(),combos:L})),branch:"main",sha:s.sha})});
+      if(r.ok)lerCombos(L)}
+  }catch(e){}
+}
 const COMBOS_ARQ="dados/combos.enc.json",COMBOS_ENTRADA="dados/combos-entrada.json";
 async function lerCombosSite(){try{const enc=await lerArqServ(COMBOS_ARQ);if(enc)lerCombos((await abrir(chaveSite,enc)).combos)}catch(e){}}
 async function abrirEntrada(arq,chave){const r=await fetch(arq+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const enc=await r.json();
@@ -1103,7 +1146,7 @@ async function receberCombos(){
   let j;
   try{j=await abrirEntrada(COMBOS_ENTRADA,m[1])}catch(e){setStatus("Não foi possível abrir os combos. Verifique a conexão e abra o link de novo.",true);return}
   lerCombos(j.combos);marcaF="Combos"; // aparecem já neste aparelho, mesmo se a gravação para todos falhar
-  const gravar=async()=>gravarArq(COMBOS_ARQ,await cifrar({atualizado:new Date().toISOString(),combos:j.combos}),"Combos (tabela nova)");
+  const gravar=async()=>{let L=j.combos;try{L=datarCombos(L,(await combosServidor()).lista);lerCombos(L)}catch(e){}return gravarArq(COMBOS_ARQ,await cifrar({atualizado:new Date().toISOString(),combos:L}),"Combos (tabela nova)")};
   let g=null;
   try{if(ghToken)g=await gravar();
     // chave antiga guardada no aparelho: tenta de novo com a chave do site
@@ -1120,6 +1163,7 @@ const ESC_ENTRADA="dados/escalonadas-entrada.json";
 function aplicarEscalonadas(j,m){
   produtos.forEach(p=>{const k=String(p.sku||p.id);const patch={cx1:null,cx2:null,extraQtd:null,extraPreco:null,...(j.precos[k]||{})};
     const t=(j.tabelaSeVazia||{})[k];const atual=m[k]&&"tabela" in m[k]?m[k].tabela:p.tabela;if(t!=null&&atual==null)patch.tabela=t;
+    const h=hojeISO();if(mudouEsc(p,patch)){patch.escalonadoEm=h;patch.atualizadoEm=h}if("tabela" in patch)patch.atualizadoEm=h;
     m[k]={...(m[k]||{}),...patch}});
   m._escalonadas=j.id;return m}
 async function receberEscalonadas(){
@@ -1135,7 +1179,7 @@ async function receberEscalonadas(){
     if(!g.ok&&g.status!==404)break;
     let m={},sha;if(g.ok){const gj=await g.json();sha=gj.sha;m=(await abrir(chaveSite,lerConteudo(gj))).precos||{}}
     if(m._escalonadas===j.id){limpa();setStatus("Preços já estavam salvos no site.",false,true);return}
-    if(j.combos){const c=await gravarArq(COMBOS_ARQ,await cifrar({atualizado:new Date().toISOString(),combos:j.combos}),"Combos (tabela nova)");if(!c.ok){if(c.status===409||c.status===422)continue;break}lerCombos(j.combos)}
+    if(j.combos){j.combos=datarCombos(j.combos,(await combosServidor()).lista);const c=await gravarArq(COMBOS_ARQ,await cifrar({atualizado:new Date().toISOString(),combos:j.combos}),"Combos (tabela nova)");if(!c.ok){if(c.status===409||c.status===422)continue;break}lerCombos(j.combos)}
     aplicarEscalonadas(j,m);
     const conteudo=await cifrar({atualizado:new Date().toISOString(),precos:m});
     const r=await gh("/contents/"+PRECOS_ARQ,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Escalonadas (tabela nova)",content:btoa(conteudo),branch:"main",...(sha?{sha}:{})})});
@@ -1252,6 +1296,7 @@ $("baixar").onclick=async()=>{
 let savedT;
 function saved(msg){$("savedMsg").textContent=msg;clearTimeout(savedT);savedT=setTimeout(()=>$("savedMsg").textContent="",2500)}
 async function salvar(p,patch){
+  patch=carimbar(patch);
   if(editaSite()){const q={};Object.keys(patch).forEach(k=>{if(CAMPOS_SITE.includes(k))q[k]=patch[k]});if(Object.keys(q).length)salvarPrecoSite(p,q);return}
   if(!db||!canEdit)return;
   try{await db.doc("produtos/"+p.id).update(patch);saved("Salvo")}catch(e){setStatus("Não foi possível salvar "+(p.titulo||p.nome)+". Verifique se você tem permissão de edição.",true)}
@@ -1386,7 +1431,7 @@ function row(p){
 }
 $("novo").onclick=async()=>{
   if(!db)return;const ref=db.collection("produtos").doc();
-  try{await ref.set({sku:"",nome:"",titulo:"NOVO PRODUTO",categoria:CATS[0],tabela:null,cx1:null,cx2:null,extraQtd:null,extraPreco:null,img:"",ativo:true,ordem:Date.now()});saved("Produto criado. Preencha a linha.")}catch(e){setStatus("Não foi possível criar o produto.",true)}
+  try{await ref.set({sku:"",nome:"",titulo:"NOVO PRODUTO",categoria:CATS[0],tabela:null,cx1:null,cx2:null,extraQtd:null,extraPreco:null,img:"",ativo:true,ordem:Date.now(),atualizadoEm:hojeISO()});saved("Produto criado. Preencha a linha.")}catch(e){setStatus("Não foi possível criar o produto.",true)}
 };
 
 function setStatus(m,err,acao){const im=$("itemMsg");if(im&&$("itemDlg").open){im.textContent=m||"";im.className="lotemsg"+(err?" err":"")}const lm=$("loteMsg");if(lm&&$("loteDlg").open){lm.textContent=m||"";lm.className="lotemsg"+(err?" err":"")}const s=$("status");if(!err&&!acao)m="";s.textContent=m||"";s.className="status"+(err?" err":"")}
@@ -1427,12 +1472,13 @@ renderPrazoUI();renderChips();renderList();fillFields();draw();
       setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
     }catch(e){setStatus("Não foi possível carregar os produtos. Verifique a conexão e recarregue a página.",true)}
     await lerNovosSite();produtos.sort((a,b)=>(a.ordem||0)-(b.ordem||0));
-    await lerChaveSite();await lerPrecosSite();await lerLotesSite();await lerCombosSite();atualizaAcessoLotes();
+    datarBase(j.atualizado);await lerChaveSite();await lerPrecosSite();await lerLotesSite();await lerCombosSite();atualizaAcessoLotes();
     const atualizar=async()=>{if(document.hidden||document.querySelector("dialog[open]")||(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&!document.activeElement.classList.contains("marcasel")))return;
       const foto=()=>JSON.stringify([produtos,combos]),antes=foto();await lerPrecosSite();await lerLotesSite();await lerCombosSite();if(foto()!==antes){renderChips();renderList();renderTable();draw()}};
     setInterval(atualizar,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)atualizar()});
     setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
     await receberCombos();await receberEscalonadas();
+    montarDatas().then(()=>{renderList()});
     fillFields();renderChips();renderList();renderTable();draw();return}
   if(!c||!c.use){setStatus("Abra esta página no Claude para carregar os produtos.",true);renderTable();return}
   const [d,u,a,dl]=await Promise.all([c.use("db"),c.use("user"),c.use("assets"),c.use("downloads")]);

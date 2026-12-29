@@ -38,6 +38,12 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 - Escalonadas novas sem a senha: gerar `dados/escalonadas-entrada.json` com AES-256-GCM e uma chave aleatória nova (`{v, iv, data}`; conteúdo `{id, precos:{sku:{cx1,cx2,extraQtd,extraPreco}}, tabelaSeVazia:{sku:preço}, combos:[…]}`; `combos` é opcional e troca a lista inteira), publicar e abrir o site com `#escalonadas=<chave em base64url>`. Quem abre com a senha apaga o preço por caixas de todos os produtos e grava só os da tabela nova; tabela e lotes não mudam. O mesmo `id` só é aplicado uma vez. A chave nunca vai para o repositório.
 - Na lista do story, cada produto tem ✎ (editar item: nome, preços, marca, categoria, ST, peso da unidade, preço por unidade, no story, unidade, validade e informação da caixa) e + (lotes). Aparecem para quem pode cadastrar lotes.
 
+## Datas nos produtos
+
+- Na lista do story, cada quadradinho mostra junto do nome: **Atualizado** (última edição do item; lotes e "no story" não contam), **Escalonado** (última mudança no preço por caixas, só se o item tiver) e **Combo** (dia em que entrou o combo mais recente com o produto). O cartão do combo mostra **Incluído**. Sem data conhecida, não aparece nada.
+- Campos: `atualizadoEm` e `escalonadoEm` no produto, `incluidoEm` no combo (AAAA-MM-DD). As edições pela página e os links de tabela nova gravam a data sozinhos. Quem gravar direto no banco da página do Claude precisa preencher os campos.
+- No site, as datas das edições antigas são tiradas do histórico do repositório uma única vez, no primeiro acesso com senha e cadastro liberado (`montarDatas`, marca `_datas` em `precos.enc.json`).
+
 ## Preço da unidade e marcas sem prazo
 
 - Preço da unidade = preço do kg × gramas ÷ 1000. Na tabela, a coluna "Un. (g)" tem uma caixinha (preço por unidade) e o peso da unidade em gramas, por produto. Produto com gramagem no nome já vem marcado (lista `GRAMAS` ou gramagem lida do nome). Na página com edição fica salvo para todos (campos `gramas` e `porUnidade`); no site, neste aparelho. Na arte sai com "UN".
