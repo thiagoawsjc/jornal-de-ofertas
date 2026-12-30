@@ -21,6 +21,14 @@ body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size
 .wrap{max-width:1240px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:18px}
 .brand h1{font-family:var(--font-display);font-weight:400;font-size:40px;line-height:1;margin:0;color:var(--brand);letter-spacing:.5px;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:16px}
+.atualizar{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--fg);font:600 14px var(--font-body);cursor:pointer}
+.atualizar[hidden]{display:none}
+.atualizar:disabled{opacity:.7;cursor:default}
+.atualizar:disabled svg{animation:girar 1s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.atualizar:disabled svg{animation:none}}
+@media (max-width:480px){.brand{width:100%;justify-content:space-between;gap:10px}.brand h1{font-size:clamp(26px,8.4vw,34px)}}
 .brand p{margin:6px 0 0;color:var(--muted)}
 .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
 .tabs button{border:0;background:transparent;color:var(--fg);font:600 14px var(--font-body);padding:8px 16px;border-radius:999px;cursor:pointer}
@@ -243,6 +251,7 @@ tr.inativo td{opacity:.45}
   <header class="top">
     <div class="brand">
       <h1 id="pgTitle">Jornal de Ofertas</h1>
+      <button class="atualizar" id="atualizar" type="button" hidden><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>Atualizar</button>
     </div>
     <div class="tabs" role="tablist">
       <button role="tab" id="tabStory" aria-selected="true" aria-controls="viewStory">Montar story</button>
@@ -1443,10 +1452,26 @@ const b64e=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 async function chaveDaSenha(senha,enc){const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(senha),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:b64d(enc.salt),iterations:enc.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},true,["encrypt","decrypt"])}
 async function abrir(key,enc){chaveSite=key;encBase={v:enc.v,iter:enc.iter,salt:enc.salt};const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(enc.iv)},key,b64d(enc.data));return JSON.parse(new TextDecoder().decode(pt))}
 function mostrarEsquecer(){$("esquecer").onclick=()=>{try{localStorage.removeItem("chave")}catch(e){}location.reload()}}
+/* Botão Atualizar: recarrega o site inteiro (versão nova, preços, lotes e combos) sem pedir a senha de novo.
+   Sem "Memorizar senha", a chave passa pelo sessionStorage só durante a recarga: é apagada assim que é lida. */
+let avisouPend=false;
+async function atualizarSite(){
+  const b=$("atualizar");if(b.disabled)return;b.disabled=true;setStatus("");
+  try{
+    await Promise.all([filaLotes,filaPrecos]);
+    if((lotesPend.size||precosPend.size)&&!avisouPend){avisouPend=true;setStatus("Há alteração que não foi salva. Toque em Atualizar de novo para descartar.",true);b.disabled=false;return}
+    const r=await fetch(location.pathname,{cache:"reload"});if(!r.ok)throw 0;await r.text();
+    try{sessionStorage.setItem("chaveRecarga",JSON.stringify({salt:encBase.salt,k:b64e(await crypto.subtle.exportKey("raw",chaveSite))}))}catch(e){}
+    location.reload();
+  }catch(e){setStatus("Não foi possível atualizar. Verifique a conexão.",true);b.disabled=false}
+}
+function chaveRecarga(){try{const v=sessionStorage.getItem("chaveRecarga");sessionStorage.removeItem("chaveRecarga");return v?JSON.parse(v):null}catch(e){return null}}
 async function desbloquear(enc){
+  const recarga=chaveRecarga();
+  if(recarga&&recarga.salt===enc.salt){try{const k=await crypto.subtle.importKey("raw",b64d(recarga.k),"AES-GCM",true,["encrypt","decrypt"]);const j=await abrir(k,enc);mostrarEsquecer();return j}catch(e){}}
   // senha memorizada: guarda só a chave derivada (vale enquanto o arquivo usar o mesmo salt)
   const salva=store.get("chave",null);
-  if(salva&&salva.salt===enc.salt){try{const k=await crypto.subtle.importKey("raw",b64d(salva.k),"AES-GCM",false,["encrypt","decrypt"]);const j=await abrir(k,enc);mostrarEsquecer();return j}catch(e){try{localStorage.removeItem("chave")}catch(_){}}}
+  if(salva&&salva.salt===enc.salt){try{const k=await crypto.subtle.importKey("raw",b64d(salva.k),"AES-GCM",true,["encrypt","decrypt"]);const j=await abrir(k,enc);mostrarEsquecer();return j}catch(e){try{localStorage.removeItem("chave")}catch(_){}}}
   window.scrollTo(0,0);$("lock").hidden=false;$("lock").scrollTop=0;setTimeout(()=>{$("senha").focus({preventScroll:true});window.scrollTo(0,0)},50);
   return new Promise(res=>{$("lockForm").onsubmit=async ev=>{ev.preventDefault();$("lockErr").textContent="";$("entrar").disabled=true;$("entrar").textContent="Verificando…";
     try{const k=await chaveDaSenha($("senha").value,enc);const j=await abrir(k,enc);
@@ -1475,6 +1500,7 @@ renderPrazoUI();renderChips();renderList();fillFields();draw();
     datarBase(j.atualizado);await lerChaveSite();await lerPrecosSite();await lerLotesSite();await lerCombosSite();atualizaAcessoLotes();
     const atualizar=async()=>{if(document.hidden||document.querySelector("dialog[open]")||(document.activeElement&&/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)&&!document.activeElement.classList.contains("marcasel")))return;
       const foto=()=>JSON.stringify([produtos,combos]),antes=foto();await lerPrecosSite();await lerLotesSite();await lerCombosSite();if(foto()!==antes){renderChips();renderList();renderTable();draw()}};
+    $("atualizar").onclick=atualizarSite;$("atualizar").hidden=false;
     setInterval(atualizar,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)atualizar()});
     setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
     await receberCombos();await receberEscalonadas();
