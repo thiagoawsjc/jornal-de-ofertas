@@ -80,7 +80,7 @@ button,input,select{font-family:inherit}
 .primary{background:var(--brand);color:var(--brand-fg);border:0;border-radius:12px;padding:13px 16px;font:800 15px var(--font-body);cursor:pointer;text-transform:uppercase;letter-spacing:.04em}
 .primary:disabled{opacity:.5;cursor:default}
 .hint{font-size:12px;color:var(--muted);margin:0}
-.pcombo{grid-template-columns:112px minmax(0,1fr)}.pcombo .ph{width:112px;display:flex;justify-content:center;gap:4px}.pcombo .ph img{position:static;width:51px;height:78px}
+.pcombo{grid-template-columns:112px minmax(0,1fr)}.pcombo .ph{width:112px;display:flex;justify-content:center;gap:4px}.pcombo .ph img{position:static;width:51px;height:78px}.pcombo .ph.tri img{width:34px}
 .combotit{font:800 14px var(--font-body);text-transform:uppercase;letter-spacing:.06em;margin:18px 0 8px}#combosTab table{min-width:0}#combosTab .par td{border-bottom:0}#combosTab .thumb{width:40px}
 .pwrap{position:relative;display:grid}
 .pwrap .pitem{padding-right:44px}
@@ -222,8 +222,8 @@ tr.inativo td{opacity:.45}
     <label for="itTabela">Tabela<input id="itTabela" inputmode="decimal" placeholder="0,00"></label>
     <label for="itCx1">1 cx<input id="itCx1" inputmode="decimal" placeholder="0,00"></label>
     <label for="itCx2">2 cx ou +<input id="itCx2" inputmode="decimal" placeholder="0,00"></label>
-    <label for="itQtd">Acima de (cx)<input id="itQtd" inputmode="numeric" placeholder="–"></label>
-    <label for="itExtra">Preço acima de N cx<input id="itExtra" inputmode="decimal" placeholder="0,00"></label>
+    <label for="itQtd">A partir de (cx)<input id="itQtd" inputmode="numeric" placeholder="–"></label>
+    <label for="itExtra">Preço a partir de N cx<input id="itExtra" inputmode="decimal" placeholder="0,00"></label>
     <label for="itMarca">Marca<select id="itMarca"></select></label>
     <label for="itCat">Categoria<select id="itCat"></select></label>
     <label for="itSt">ST (%)<input id="itSt" inputmode="decimal" placeholder="–"></label>
@@ -306,7 +306,7 @@ tr.inativo td{opacity:.45}
     <div class="tablebox" id="prodTab">
       <table>
         <thead><tr>
-          <th>Foto</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Categoria</th><th class="n">ST</th><th title="Preço por unidade: marque e informe o peso da unidade em gramas">Un. (g)</th><th class="n">Tabela</th><th class="n">1 cx</th><th class="n">2+ cx</th><th class="n" colspan="2">Acima de N cx</th><th class="n">Desc. máx</th><th>Unidade</th><th>Info da caixa</th><th>Validade</th><th>Oportunidade (lotes)</th><th>No story</th><th></th>
+          <th>Foto</th><th>SKU</th><th>Produto</th><th>Marca</th><th>Categoria</th><th class="n">ST</th><th title="Preço por unidade: marque e informe o peso da unidade em gramas">Un. (g)</th><th class="n">Tabela</th><th class="n">1 cx</th><th class="n">2+ cx</th><th class="n" colspan="2">A partir de N cx</th><th class="n">Desc. máx</th><th>Unidade</th><th>Info da caixa</th><th>Validade</th><th>Oportunidade (lotes)</th><th>No story</th><th></th>
         </tr></thead>
         <tbody id="tbody"><tr><td colspan="19" class="empty">Carregando…</td></tr></tbody>
       </table>
@@ -332,11 +332,15 @@ let produtos=[];let cfg={titulo:"OFERTAS",subtitulo:"JORNALZINHO DE",selo:"Ofert
 let sel=store.get("sel",[]);let ordemArte=store.get("ordemArte","inclusao");let cat="Todas";let busca="";
 let db=null,canEdit=false,assets=null,downloads=null;
 
+// Faixas de caixas (24/12, Thiago): extraPreco vale A PARTIR DE extraQtd caixas, e cx2 vale de 2 até extraQtd-1.
+// extraQtd sem extraPreco só limita a faixa de 2 caixas (ex.: "2 A 5 CX", sem preço para 6 ou mais).
+function faixaCx2(p){const n=Number(p.extraQtd)||0;return n>3?"2 A "+(n-1)+" CX":n===3?"2 CX":"2 CX OU +"}
+function faixaExtra(p){return "A PARTIR DE "+(p.extraQtd||"?")+" CX"}
 function tiers(p){
   const t=[];
   if(p.cx1!=null)t.push({lab:"1 CAIXA",v:p.cx1});
-  if(p.cx2!=null)t.push({lab:"2 CAIXAS OU +",v:p.cx2});
-  if(p.extraPreco!=null)t.push({lab:"ACIMA DE "+(p.extraQtd||"?")+" CX",v:p.extraPreco});
+  if(p.cx2!=null)t.push({lab:faixaCx2(p),v:p.cx2});
+  if(p.extraPreco!=null)t.push({lab:faixaExtra(p),v:p.extraPreco});
   return t;
 }
 function best(p){const t=tiers(p);return t.length?t[t.length-1].v:null}
@@ -379,18 +383,21 @@ function paraArte(p){if(p.combo)return comboArte(p);const M=prazoPrincipal();con
   o._lotes=oportArte?lotesAtivos(p).slice().sort((a,b)=>a.preco-b.preco).slice(0,2).map(l=>{const v=Number(l.preco);const un=x=>g?porUn(x,p):x;return {val:l.validade,v:un(st?comST(v,p):v),v0:dup?un(v):null}}):[];
   return o}
 /* ---------- Combos (22/12, Thiago) ---------- */
-// Cada combo é um par de produtos com preço próprio, só vale levando no mínimo 1 caixa de cada um.
+// Cada combo tem 2 ou 3 produtos com preço próprio, só vale levando no mínimo 1 caixa de cada um.
 // combos = [{id, desc, itens:[{sku, tabela, p:{"7","14","21","28"}}, {…}]}]. Preços por kg, SEM ST. Aqui o preço de cada prazo
 // vem pronto da tabela de combos (vale também para Hans e Eder) e nunca altera o preço normal do produto.
+// Item sem "p" (29/12, folder só com o desconto): 28 dias = tabela do produto × (1 - desc); 21/14/7 dias = -0,5/-1/-1,5%.
+// Produto ainda sem preço de tabela: o combo mostra só o desconto.
 let combos=[];
 function prodCombo(q){return produtos.find(p=>String(p.sku||p.id)===String(q.sku))||{sku:q.sku,titulo:q.nome||q.sku,marca:q.marca,img:q.img,st:q.st}}
-function lerCombos(L){combos=(L||[]).filter(c=>c&&c.itens&&c.itens.length===2).map(c=>({...c,combo:true}))}
+function lerCombos(L){combos=(L||[]).filter(c=>c&&c.itens&&c.itens.length>=2&&c.itens.length<=3).map(c=>({...c,combo:true,itens:c.itens.map(q=>q.p?q:{...q,desc:c.desc})}))}
+function tabelaCombo(q){if(q.p)return q.tabela;const t=prodCombo(q).tabela;return t!=null&&t!==""?Number(t):q.tabela??null}
 function nomeCombo(c){return c.itens.map(q=>{const p=prodCombo(q);return p.titulo||p.nome}).join(" + ")}
-function precoCombo(q,d,comSt){const p=prodCombo(q),v=q.p[d];return porUn(comSt?comST(v,p):v,p)}
+function precoCombo(q,d,comSt){const p=prodCombo(q);let v;if(q.p)v=q.p[d];else{const t=tabelaCombo(q);if(t==null)return null;v=Math.round(t*(1-q.desc/100)*(1-(28-d)/7*.005)*100+1e-6)/100}return porUn(comSt?comST(v,p):v,p)}
 function comboArte(c){const M=prazoPrincipal(),d=M||28;
   return {...c,_prazo:M,itens:c.itens.map(q=>{const p=prodCombo(q),st=stNaArte(p),dup=stDuplo(p);
-    return {nome:p.titulo||p.nome||"",img:imgUrl(p),unidade:gramasDe(p)?"UN":p.unidade||"",v:precoCombo(q,d,st),v0:dup?precoCombo(q,d,false):null,
-      extras:prazosArte.filter(x=>x!==M).map(x=>x+" DIAS "+(dup?brl(precoCombo(q,x,false))+" / C/ ST ":"")+brl(precoCombo(q,x,st)))}})}}
+    return {nome:p.titulo||p.nome||"",img:imgUrl(p),unidade:gramasDe(p)?"UN":p.unidade||"",v:precoCombo(q,d,st),v0:dup?precoCombo(q,d,false):null,desc:c.desc,
+      extras:precoCombo(q,d,false)==null?[]:prazosArte.filter(x=>x!==M).map(x=>x+" DIAS "+(dup?brl(precoCombo(q,x,false))+" / C/ ST ":"")+brl(precoCombo(q,x,st)))}})}}
 let prazoTab=store.get("prazoTab","todos");
 /* ---------- ST (substituição tributária) ---------- */
 // % de ST por SKU (relação de 08/12/2026). Os preços dos dados são SEM ST; com ST = preço × (1 + %ST), arredondado em centavos.
@@ -471,7 +478,7 @@ function renderList(){
   });
   if(visC.length){const h=document.createElement("div");h.className="grp";const d=document.createElement("span");d.className="dot";d.style.background=DOT.Combos;h.append(d,document.createTextNode("Combos"));box.appendChild(h)}
   visC.forEach(c=>{const b=document.createElement("button");b.type="button";b.className="pitem pcombo";const i=ordem.indexOf(c.id);b.setAttribute("aria-pressed",i>=0);
-    const ph=document.createElement("span");ph.className="ph";c.itens.forEach(q=>{const im=document.createElement("img");im.src=imgUrl(prodCombo(q));im.alt="";im.loading="lazy";ph.appendChild(im)});
+    const ph=document.createElement("span");ph.className="ph"+(c.itens.length>2?" tri":"");c.itens.forEach(q=>{const im=document.createElement("img");im.src=imgUrl(prodCombo(q));im.alt="";im.loading="lazy";ph.appendChild(im)});
     if(i>=0){const n=document.createElement("span");n.className="num";n.textContent=i+1;ph.appendChild(n)}
     const nm=document.createElement("span");nm.className="nm";nm.textContent=nomeCombo(c);b.append(ph,nm);b.onclick=()=>alternar(c.id);box.appendChild(b)});
   const n=selected().length;
@@ -533,7 +540,7 @@ function logoContorno(ctx,img,x,y,w,h){
 }
 function plural(n,s,p){return n+" "+(n===1?s:p)}
 function bestTier(p){
-  const r=p.extraPreco!=null?{v:p.extraPreco,lab:"ACIMA DE "+plural(p.extraQtd||2,"CAIXA","CAIXAS")}:p.cx2!=null?{v:p.cx2,lab:"A PARTIR DE 2 CAIXAS"}:p.cx1!=null?{v:p.cx1,lab:"A PARTIR DE 1 CAIXA"}:null;
+  const r=p.extraPreco!=null?{v:p.extraPreco,lab:faixaExtra(p)}:p.cx2!=null?{v:p.cx2,lab:faixaCx2(p)}:p.cx1!=null?{v:p.cx1,lab:"A PARTIR DE 1 CAIXA"}:null;
   // prazo de pagamento sai uma vez só, no cabeçalho da arte (pedido do Thiago 08/12), não em cada item
   return r;
 }
@@ -591,14 +598,14 @@ function precoBox(ctx,x,y,w,h,v,unidade,T){
 function faixasArte(p){
   const t=[];
   if(p.cx1!=null)t.push({q:"1 CX",v:p.cx1});else if(p.tabela!=null)t.push({q:"1 CX",v:p.tabela}); // sem preço de 1 caixa = preço de tabela
-  if(p.cx2!=null)t.push({q:"2 CX OU +",v:p.cx2});
-  if(p.extraPreco!=null)t.push({q:"ACIMA DE "+(p.extraQtd||"?")+" CX",v:p.extraPreco});
+  if(p.cx2!=null)t.push({q:faixaCx2(p),v:p.cx2});
+  if(p.extraPreco!=null)t.push({q:faixaExtra(p),v:p.extraPreco});
   const s0=p._sem;if(s0){const f0=[s0.cx1!=null?s0.cx1:s0.tabela,s0.cx2,s0.extraPreco].filter(v=>v!=null);t.forEach((a,i)=>a.v0=f0[i])}
   t.sort((a,b)=>a.v-b.v); // mais barato em cima, em ordem crescente (08/12, Thiago)
   if(t.length)t[0].best=true;
   return t;
 }
-// Rótulo da quantidade em 2 linhas quando a caixinha tem altura ("ACIMA DE" / "6 CX"), para sobrar largura para o preço
+// Rótulo da quantidade em 2 linhas quando a caixinha tem altura ("A PARTIR DE" / "5 CX"), para sobrar largura para o preço
 function quebraQ(ctx,q,qS,rh){const p=q.split(" ");if(p.length<3||qS*2.2>rh*.86)return [q];let best=[q],bw=ctx.measureText(q).width;for(let i=1;i<p.length;i++){const a=p.slice(0,i).join(" "),b=p.slice(i).join(" ");const w=Math.max(ctx.measureText(a).width,ctx.measureText(b).width);if(w<bw){bw=w;best=[a,b]}}return best}
 function pilhaPrecos(ctx,x,y,w,h,list,unidade,T){
   const k=list.length;if(!k)return;
@@ -733,7 +740,7 @@ function temaDe(items){
 const ORDENS=[["inclusao","Ordem de inclusão"],["desconto","Maior desconto"],["preco","Menor preço"],["categoria","Categoria"],["marca","Marca"]];
 function ordenados(){
   const s=selected();const pos=new Map(s.map((p,i)=>[p.id,i]));const inc=(a,b)=>pos.get(a.id)-pos.get(b.id);
-  const pr=p=>{if(p.combo)return Math.min(...comboArte(p).itens.map(i=>i.v0??i.v));const v=best(paraArte(p)._sem||paraArte(p));return v==null?Infinity:v};
+  const pr=p=>{if(p.combo){const v=comboArte(p).itens.map(i=>i.v0??i.v).filter(v=>v!=null);return v.length?Math.min(...v):Infinity}const v=best(paraArte(p)._sem||paraArte(p));return v==null?Infinity:v};
   if(ordemArte==="desconto")return s.slice().sort((a,b)=>((desc(b)??-1)-(desc(a)??-1))||inc(a,b));
   if(ordemArte==="preco")return s.slice().sort((a,b)=>(pr(a)-pr(b))||inc(a,b));
   if(ordemArte==="categoria"){const c=p=>{const k=CATS.indexOf(p.categoria);return k<0?99:k};return s.slice().sort((a,b)=>(c(a)-c(b))||inc(a,b))}
@@ -980,7 +987,7 @@ function maisCombo(ctx,cx,cy,R){
   ctx.save();ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=R*.35;ctx.shadowOffsetY=R*.1;const g=ctx.createLinearGradient(0,cy-R,0,cy+R);g.addColorStop(0,"#FFE23A");g.addColorStop(1,"#FFC400");ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R,0,Math.PI*2);ctx.fill();ctx.restore();
   ctx.lineWidth=R*.14;ctx.strokeStyle="#FFFFFF";ctx.beginPath();ctx.arc(cx,cy,R-ctx.lineWidth/2,0,Math.PI*2);ctx.stroke();
   ctx.fillStyle="#C8000D";const a=R*.52,b=R*.17;ctx.fillRect(cx-a,cy-b,a*2,b*2);ctx.fillRect(cx-b,cy-a,b*2,a*2)}
-// Faixa vermelha "COMBO" em cima, as duas fotos unidas por um "+" e o preço de cada produto. Cartão alto: preço embaixo de cada foto. Cartão baixo: fotos à esquerda.
+// Faixa vermelha "COMBO" em cima, as fotos (2 ou 3) unidas por "+" e o preço de cada produto. Cartão alto: preço embaixo de cada foto. Cartão baixo: fotos à esquerda.
 function cardCombo(ctx,p,imgs,x,y,w,h){
   const bw=Math.max(4,Math.min(7,h*.012)),R=24;
   ctx.save();ctx.shadowColor="rgba(0,0,0,.28)";ctx.shadowBlur=16;ctx.shadowOffsetY=5;ctx.fillStyle="#FFFFFF";rr(ctx,x,y,w,h,R);ctx.fill();ctx.restore();
@@ -991,23 +998,25 @@ function cardCombo(ctx,p,imgs,x,y,w,h){
   ctx.textBaseline="middle";ctx.textAlign="left";ctx.font="900 "+Math.round(hh*.72)+"px Archivo";ctx.fillStyle="#FFE23A";ctx.fillText("COMBO",x+P+4,my);const cw=ctx.measureText("COMBO").width;
   const rw=w-P*2-cw-hh*.5;const rt=cabe(ctx,["LEVE NO MÍNIMO 1 CAIXA DE CADA","MÍNIMO 1 CAIXA DE CADA","MÍNIMO 1 CX DE CADA"],"900 {s}px Archivo",Math.round(hh*.46),rw,Math.max(18,Math.round(hh*.36)));
   ctx.textAlign="right";ctx.fillStyle="#FFFFFF";ctx.fillText(rt,x+w-P-4,my);
-  const top=y+hh+P*.6,bot=y+h-P,H=bot-top,alto=h/w>(w>700?.8:.68);const it=p.itens;
+  const top=y+hh+P*.6,bot=y+h-P,H=bot-top,alto=h/w>(w>700?.8:.68);const it=p.itens,n=it.length;
   const nome=(q,cx,cy,mw,mh,fs,al)=>{const t=q.nome.toUpperCase();let s=fs,L;for(;;){ctx.font="900 "+s+"px Archivo";L=wrap(ctx,t,mw,9);if((L.length<=2&&L.length*s*1.08<=mh&&L.every(l=>ctx.measureText(l).width<=mw))||s<=fs*.4)break;s-=1}L=wrap(ctx,t,mw,2);
     ctx.fillStyle=AZUL;ctx.textAlign=al;ctx.textBaseline="middle";L.forEach((l,j)=>ctx.fillText(l,cx,cy+(j-(L.length-1)/2)*s*1.04))};
-  const preco=(q,px,py,pw,ph)=>{const eh=q.extras.length?Math.min(Math.max(ph*.26,24),ph*.4,38):0;pilhaPrecos(ctx,px,py,pw,ph-eh,[{q:"1 CX OU +",v:q.v,v0:q.v0,best:true}],q.unidade);
+  const preco=(q,px,py,pw,ph)=>{
+    if(q.v==null){ctx.fillStyle="#FFD21F";rr(ctx,px,py,pw,ph,Math.min(18,ph*.25));ctx.fill();const t=cabe(ctx,[pctBR(q.desc)+"% DE DESCONTO",pctBR(q.desc)+"% OFF"],"900 {s}px Archivo",Math.round(ph*.55),pw*.88,Math.max(16,Math.round(ph*.38)));ctx.fillStyle=AZUL;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(t,px+pw/2,py+ph/2+2);return}
+    const eh=q.extras.length?Math.min(Math.max(ph*.26,24),ph*.4,38):0;pilhaPrecos(ctx,px,py,pw,ph-eh,[{q:"1 CX OU +",v:q.v,v0:q.v0,best:true}],q.unidade);
     if(eh){const cu=q.extras.map(e=>e.replace(" DIAS R$ ","D ").replace(" / C/ ST R$ ","/"));const t=cabe(ctx,[q.extras.join("  ·  "),cu.join("  ·  "),cu.join(" · ")],"800 {s}px Archivo",Math.round(eh*.8),pw,12);ctx.fillStyle=AZUL;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(t,px+pw/2,py+ph-eh*.42)}};
   const d=desc(p);
   if(alto){
-    const gap=P,col=(w-P*2-gap)/2,ph=Math.min(H*.3,col*.36,150),nh=Math.min(H*.17,col*.24,96),fh=H-ph-nh-P*.4;
+    const gap=P,col=(w-P*2-gap*(n-1))/n,ph=Math.min(H*.3,col*.36,150),nh=Math.min(H*.17,col*.24,96),fh=H-ph-nh-P*.4;
     it.forEach((q,i)=>{const cx=x+P+i*(col+gap);fotoCombo(ctx,imgs[i],cx+col*.05,top,col*.9,fh);nome(q,cx+col/2,top+fh+nh/2+P*.2,col,nh,Math.round(nh*.5),"center");preco(q,cx,bot-ph,col,ph)});
-    maisCombo(ctx,x+w/2,top+fh/2,Math.min(fh*.17,w*.055,54));
+    for(let i=1;i<n;i++)maisCombo(ctx,x+P+i*(col+gap)-gap/2,top+fh/2,Math.min(fh*.17,w*.055,54));
     if(d>0){const r=Math.min(col*.2,fh*.2,84);seloOval(ctx,pctBR(d),x+P*.6+r*1.2,top+r*.8,r)}
   }else{
-    const fw=w*(w>700?.44:.42),fc=(fw-P*.4)/2;
+    const fw=w*(w>700?.44:.42),fc=(fw-P*.4*(n-1))/n;
     it.forEach((q,i)=>fotoCombo(ctx,imgs[i],x+P*.8+i*(fc+P*.4),top,fc,H));
-    maisCombo(ctx,x+P*.8+fw/2,top+H/2,Math.min(H*.13,fc*.2,34));
+    for(let i=1;i<n;i++)maisCombo(ctx,x+P*.8+i*(fc+P*.4)-P*.2,top+H/2,Math.min(H*.13,fc*.2,34));
     if(d>0){const r=Math.min(fc*.36,H*.17,58);seloOval(ctx,pctBR(d),x+P*.5+r*1.2,top+r*.6,r)}
-    const tx=x+P*.8+fw+P*.8,tw=x+w-P-tx,bg=P*.5,bh=(H-bg)/2;
+    const tx=x+P*.8+fw+P*.8,tw=x+w-P-tx,bg=P*.5,bh=(H-bg*(n-1))/n;
     it.forEach((q,i)=>{const by=top+i*(bh+bg),nh=bh*(w>700?.32:.4);nome(q,tx,by+nh/2,tw,nh,Math.round(Math.min(nh*.8,tw*.1)),"left");preco(q,tx,by+nh+2,tw,bh-nh-2)});
   }
   ctx.textAlign="left";ctx.textBaseline="alphabetic";
@@ -1086,13 +1095,13 @@ async function lerPrecosSite(){
    chave de uso único que vem no link (#combos=…); quem abre o link com a senha grava a tabela no site para todos. */
 const COMBOS_ARQ="dados/combos.enc.json",COMBOS_ENTRADA="dados/combos-entrada.json";
 async function lerCombosSite(){try{const enc=await lerArqServ(COMBOS_ARQ);if(enc)lerCombos((await abrir(chaveSite,enc)).combos)}catch(e){}}
+async function abrirEntrada(arq,chave){const r=await fetch(arq+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const enc=await r.json();
+  const k=await crypto.subtle.importKey("raw",b64d(chave.replace(/-/g,"+").replace(/_/g,"/")),"AES-GCM",false,["decrypt"]);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(enc.iv)},k,b64d(enc.data))))}
 async function receberCombos(){
   const m=/^#combos=([\w-]+)$/.exec(location.hash);if(!m||!chaveSite)return;
   let j;
-  try{const r=await fetch(COMBOS_ENTRADA+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const enc=await r.json();
-    const k=await crypto.subtle.importKey("raw",b64d(m[1].replace(/-/g,"+").replace(/_/g,"/")),"AES-GCM",false,["decrypt"]);
-    j=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64d(enc.iv)},k,b64d(enc.data))));
-  }catch(e){setStatus("Não foi possível abrir os combos. Verifique a conexão e abra o link de novo.",true);return}
+  try{j=await abrirEntrada(COMBOS_ENTRADA,m[1])}catch(e){setStatus("Não foi possível abrir os combos. Verifique a conexão e abra o link de novo.",true);return}
   lerCombos(j.combos);marcaF="Combos"; // aparecem já neste aparelho, mesmo se a gravação para todos falhar
   const gravar=async()=>gravarArq(COMBOS_ARQ,await cifrar({atualizado:new Date().toISOString(),combos:j.combos}),"Combos (tabela nova)");
   let g=null;
@@ -1103,8 +1112,40 @@ async function receberCombos(){
   if(g&&g.ok){history.replaceState(null,"",location.pathname);setStatus(combos.length+" combos salvos no site para todos.",false,true)}
   else setStatus(combos.length+" combos só neste aparelho. "+(!ghToken?"Falta liberar o cadastro de lotes.":g&&(g.status===401||g.status===403)?"A chave do GitHub não foi aceita.":"Não foi possível salvar para todos. Abra o link de novo."),true);
 }
+/* Escalonadas novas: dados/escalonadas-entrada.json, criptografado com chave de uso único que vem no link (#escalonadas=…).
+   {id, precos:{sku:{cx1,cx2,extraQtd,extraPreco}}, tabelaSeVazia:{sku:preço}, combos:[…] opcional}. Quem abre o link com a senha apaga o preço por quantidade
+   de caixas de TODOS os produtos e grava só os da tabela nova (e a lista de combos, se vier). Preço de tabela, lotes e os outros campos não mudam.
+   O id fica gravado em "_escalonadas": abrir o mesmo link de novo não desfaz edições feitas depois. */
+const ESC_ENTRADA="dados/escalonadas-entrada.json";
+function aplicarEscalonadas(j,m){
+  produtos.forEach(p=>{const k=String(p.sku||p.id);const patch={cx1:null,cx2:null,extraQtd:null,extraPreco:null,...(j.precos[k]||{})};
+    const t=(j.tabelaSeVazia||{})[k];const atual=m[k]&&"tabela" in m[k]?m[k].tabela:p.tabela;if(t!=null&&atual==null)patch.tabela=t;
+    m[k]={...(m[k]||{}),...patch}});
+  m._escalonadas=j.id;return m}
+async function receberEscalonadas(){
+  const h=/^#escalonadas=([\w-]+)$/.exec(location.hash);if(!h||!chaveSite)return;
+  const limpa=()=>history.replaceState(null,"",location.pathname);
+  let j;try{j=await abrirEntrada(ESC_ENTRADA,h[1])}catch(e){setStatus("Não foi possível abrir os preços novos. Verifique a conexão e abra o link de novo.",true);return}
+  if(!ghToken){setStatus("Falta liberar o cadastro de lotes para salvar os preços novos.",true);return}
+  let trocou=false;
+  try{for(let t=0;t<4;t++){
+    const g=await gh("/contents/"+PRECOS_ARQ+"?ref=main");
+    // chave antiga guardada no aparelho: tenta de novo com a chave do site
+    if((g.status===401||g.status===403)&&!trocou){trocou=true;const velha=ghToken;ghToken="";await lerChaveSite();if(!ghToken)ghToken=velha;continue}
+    if(!g.ok&&g.status!==404)break;
+    let m={},sha;if(g.ok){const gj=await g.json();sha=gj.sha;m=(await abrir(chaveSite,lerConteudo(gj))).precos||{}}
+    if(m._escalonadas===j.id){limpa();setStatus("Preços já estavam salvos no site.",false,true);return}
+    if(j.combos){const c=await gravarArq(COMBOS_ARQ,await cifrar({atualizado:new Date().toISOString(),combos:j.combos}),"Combos (tabela nova)");if(!c.ok){if(c.status===409||c.status===422)continue;break}lerCombos(j.combos)}
+    aplicarEscalonadas(j,m);
+    const conteudo=await cifrar({atualizado:new Date().toISOString(),precos:m});
+    const r=await gh("/contents/"+PRECOS_ARQ,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Escalonadas (tabela nova)",content:btoa(conteudo),branch:"main",...(sha?{sha}:{})})});
+    if(r.ok){produtos.forEach(p=>Object.assign(p,m[String(p.sku||p.id)]));limpa();setStatus("Preços salvos no site para todos.",false,true);return}
+    if(r.status!==409&&r.status!==422)break;
+  }}catch(e){}
+  setStatus("Não foi possível salvar os preços para todos. Abra o link de novo.",true);
+}
 // Link aberto com o site já aberto na mesma aba: a página não recarrega, só muda o endereço
-window.addEventListener("hashchange",async()=>{if(!STATIC||!chaveSite||!produtos.length||!/^#combos=/.test(location.hash))return;await receberCombos();renderChips();renderList();renderTable(true);draw()});
+window.addEventListener("hashchange",async()=>{if(!STATIC||!chaveSite||!produtos.length||!/^#(combos|escalonadas)=/.test(location.hash))return;await receberCombos();await receberEscalonadas();renderChips();renderList();renderTable(true);draw()});
 let filaPrecos=Promise.resolve();
 function salvarPrecoSite(p,patch){Object.assign(p,patch);const sku=String(p.sku||p.id);precosPend.add(sku);if("gramas" in patch||"porUnidade" in patch)unServ.add(sku);
   filaPrecos=filaPrecos.then(async()=>{
@@ -1227,7 +1268,7 @@ function renderCombosTab(){
   const tb=$("combosBody");tb.textContent="";
   combos.forEach(c=>c.itens.forEach((q,i)=>{const p=prodCombo(q);const tr=document.createElement("tr");if(!i)tr.className="par";
     const im=document.createElement("img");im.className="thumb";im.src=imgUrl(p);im.alt="";im.loading="lazy";td(tr).appendChild(im);td(tr,q.sku);td(tr,(i?"+ ":"")+(p.titulo||p.nome)+(gramasDe(p)?" (un.)":""));
-    td(tr,num(porUn(q.tabela,p)),"n");const s=document.createElement("span");s.className="off";s.textContent="-"+pctBR(c.desc)+"%";td(tr,null,"n").appendChild(s);
+    td(tr,num(porUn(tabelaCombo(q),p)),"n");const s=document.createElement("span");s.className="off";s.textContent="-"+pctBR(c.desc)+"%";td(tr,null,"n").appendChild(s);
     const semSt=stDe(p)==null||stTab==="sem";
     pz.forEach(d=>{const g=document.createElement("div");g.className="pz";g.style.gridTemplateColumns="auto";const ln=(v,cl)=>{const e=document.createElement("span");e.className=cl;e.style.fontSize="14px";e.textContent=num(v);g.appendChild(e)};
       if(semSt||stTab==="ambos")ln(precoCombo(q,d,false),"um");if(!semSt)ln(precoCombo(q,d,true),"cst");td(tr,null,"n").appendChild(g)});
@@ -1327,7 +1368,7 @@ function row(p){
   precoCel(cell(tr,"n"),p,"cx1","1 caixa");
   precoCel(cell(tr,"n"),p,"cx2","2 caixas ou mais");
   cell(tr,"n").appendChild(inp(p,"extraQtd","qtd","Quantidade mínima"));
-  precoCel(cell(tr,"n"),p,"extraPreco","Preço acima de N caixas");
+  precoCel(cell(tr,"n"),p,"extraPreco","Preço a partir de N caixas");
   const dd=cell(tr,"n");const d=desc(p);if(d!=null){const s=document.createElement("span");s.className="off";s.textContent="-"+d+"%";dd.appendChild(s)}
   const un=cell(tr);const ui=inp(p,"unidade","txt","Unidade do preço");ui.style.width="64px";ui.placeholder="kg";un.appendChild(ui);
   const ic=cell(tr);ic.style.minWidth="150px";const ii=inp(p,"infoCaixa","txt","Informação da caixa");ii.placeholder="Ex.: 2 peças por caixa";ic.appendChild(ii);
@@ -1391,7 +1432,7 @@ renderPrazoUI();renderChips();renderList();fillFields();draw();
       const foto=()=>JSON.stringify([produtos,combos]),antes=foto();await lerPrecosSite();await lerLotesSite();await lerCombosSite();if(foto()!==antes){renderChips();renderList();renderTable();draw()}};
     setInterval(atualizar,15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)atualizar()});
     setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
-    await receberCombos();
+    await receberCombos();await receberEscalonadas();
     fillFields();renderChips();renderList();renderTable();draw();return}
   if(!c||!c.use){setStatus("Abra esta página no Claude para carregar os produtos.",true);renderTable();return}
   const [d,u,a,dl]=await Promise.all([c.use("db"),c.use("user"),c.use("assets"),c.use("downloads")]);
