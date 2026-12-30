@@ -26,7 +26,7 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 
 ## Combos
 
-- Cada combo tem 2 ou 3 produtos com preço próprio por prazo (7, 14, 21 e 28 dias), válido levando no mínimo 1 caixa de cada. Não altera o preço normal dos produtos. Aqui Hans e Eder também variam com o prazo, conforme a tabela de combos.
+- Cada combo tem 2 ou 3 produtos com preço próprio por prazo (7, 14, 21 e 28 dias), válido levando no mínimo 1 caixa de cada. Não altera o preço normal dos produtos. Só Marba muda com o prazo; Hans e Eder repetem o preço de 28 dias nos quatro prazos (30/12).
 - Botão "Combos" junto das marcas, na lista do story e na tabela. Na arte, cada combo ocupa um lugar no encarte: faixa "COMBO", as duas fotos com "+" e o preço de cada produto. Prazo e ST seguem as caixinhas da arte.
 - `dados/combos.enc.json`: tabela em uso, criptografada com a senha do site. `[{id, desc, itens:[{sku, tabela, p:{"7","14","21","28"}}, …]}]`, preços por kg, sem ST. Item sem `p` usa a tabela do produto menos o `desc` do combo (21/14/7 dias: -0,5/-1/-1,5%); se o produto não tem tabela, aparece só o desconto. Produto fora do banco leva `nome`, `marca`, `img` e `st` no próprio item.
 - Tabela nova: gerar `dados/combos-entrada.json` com AES-256-GCM e uma chave aleatória nova (`{v, iv, data}`), publicar e abrir o site com `#combos=<chave em base64url>`. Quem abre com a senha grava a tabela para todos. A chave nunca vai para o repositório.
