@@ -651,6 +651,22 @@
 "cx2": null,
 "extraQtd": null,
 "extraPreco": null
+},
+{
+"sku": "992289",
+"nome": "EMB PEITO FGO DEF. 2PC MARBA",
+"titulo": "Peito de Frango Defumado Marba",
+"marca": "Marba",
+"categoria": "Frios",
+"img": "img/39492.webp",
+"ordem": 150,
+"ativo": true,
+"tabela": null,
+"cx1": null,
+"cx2": null,
+"extraQtd": null,
+"extraPreco": null,
+"st": 15.66
 }
 ]
 }
