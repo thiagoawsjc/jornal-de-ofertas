@@ -635,37 +635,6 @@
 "cx2": null,
 "extraQtd": null,
 "extraPreco": null
-},
-{
-"sku": "988915",
-"nome": "PRESUNTO COZ SUP C CAPA EDER",
-"titulo": "Presunto Cozido Superior com Capa",
-"marca": "Eder",
-"categoria": "Frios",
-"img": "img/988915.webp",
-"ordem": 148,
-"ativo": true,
-"tabela": null,
-"cx1": null,
-"cx2": null,
-"extraQtd": null,
-"extraPreco": null
-},
-{
-"sku": "999850",
-"nome": "SALAME TP HAMB HANS - MINI",
-"titulo": "Salame Tipo Hamburguês Hans Mini",
-"marca": "Hans",
-"categoria": "Frios",
-"img": "img/999850.webp",
-"ordem": 149,
-"ativo": true,
-"st": 15.66,
-"tabela": null,
-"cx1": null,
-"cx2": null,
-"extraQtd": null,
-"extraPreco": null
 }
 ]
 }
