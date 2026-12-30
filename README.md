@@ -35,7 +35,7 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 - `dados/novos.json`: produtos do banco que ainda não estão no arquivo do mês (só nome, marca, categoria e foto, sem preço). Aparecem na tabela e no story junto com os outros; o arquivo do mês vale mais quando o mesmo SKU estiver nos dois.
 - Com o cadastro liberado (mesma chave do GitHub dos lotes), quem entra com a senha edita no site nome, tabela, 1 cx, 2 cx, quantidade e preço a partir de N caixas (28 dias, sem ST). Fica em `dados/precos.enc.json`, criptografado com a senha, por SKU, e vale mais que o arquivo do mês.
 - Faixas de caixas: `cx1` = 1 caixa; `cx2` = de 2 caixas até `extraQtd`-1 (ou "2 CX OU +" sem `extraQtd`); `extraPreco` = a partir de `extraQtd` caixas. `extraQtd` sem `extraPreco` só limita a faixa de 2 caixas ("2 A 5 CX").
-- Escalonadas novas sem a senha: gerar `dados/escalonadas-entrada.json` com AES-256-GCM e uma chave aleatória nova (`{v, iv, data}`; conteúdo `{id, precos:{sku:{cx1,cx2,extraQtd,extraPreco}}, tabelaSeVazia:{sku:preço}, combos:[…]}`; `combos` é opcional e troca a lista inteira), publicar e abrir o site com `#escalonadas=<chave em base64url>`. Quem abre com a senha apaga o preço por caixas de todos os produtos e grava só os da tabela nova; tabela e lotes não mudam. O mesmo `id` só é aplicado uma vez. A chave nunca vai para o repositório.
+- Escalonadas novas sem a senha: gerar `dados/escalonadas-entrada.json` com AES-256-GCM e uma chave aleatória nova (`{v, iv, data}`; conteúdo `{id, precos:{sku:{cx1,cx2,extraQtd,extraPreco}}, tabelaSeVazia:{sku:preço}, combos:[…]}`; `combos` é opcional e troca a lista inteira; `tabela:{sku:preço}` troca o preço de tabela; `base` é o id de uma entrada anterior incluída nesta, para não regravar as faixas e os combos se ela já foi aplicada), publicar e abrir o site com `#escalonadas=<chave em base64url>`. Quem abre com a senha apaga o preço por caixas de todos os produtos e grava só os da tabela nova; tabela e lotes não mudam. O mesmo `id` só é aplicado uma vez. A chave nunca vai para o repositório.
 - Na lista do story, cada produto tem ✎ (editar item: nome, preços, marca, categoria, ST, peso da unidade, preço por unidade, no story, unidade, validade e informação da caixa) e + (lotes). Aparecem para quem pode cadastrar lotes.
 
 ## Datas nos produtos
@@ -47,7 +47,7 @@ Endereço: https://thiagoawsjc.github.io/jornal-de-ofertas/
 ## Preço da unidade e marcas sem prazo
 
 - Preço da unidade = preço do kg × gramas ÷ 1000. Na tabela, a coluna "Un. (g)" tem uma caixinha (preço por unidade) e o peso da unidade em gramas, por produto. Produto com gramagem no nome já vem marcado (lista `GRAMAS` ou gramagem lida do nome). Na página com edição fica salvo para todos (campos `gramas` e `porUnidade`); no site, neste aparelho. Na arte sai com "UN".
-- Hans e Eder não mudam de preço com o prazo: vale o preço da tabela em qualquer prazo (`MARCAS_SEM_PRAZO`).
+- Hans e Eder: o preço por caixas não muda com o prazo (`MARCAS_SEM_PRAZO`). O preço de tabela muda, como nas outras marcas.
 
 ## ST (substituição tributária)
 
@@ -55,7 +55,7 @@ Os preços dos dados são sem ST. Preço com ST = preço (no prazo escolhido) ×
 
 ## Prazos
 
-Os preços da planilha (tabela e escalonados) são para 28 dias. 7 dias = preço de 28 dias ÷ 1,015; 14 dias = 7 dias + 0,5%; 21 dias = 7 dias + 1%; 28 dias = 7 dias + 1,5% (o preço da planilha). Arredondado em centavos. A conta é feita no site, os dados continuam com o preço de 28 dias.
+Os preços da planilha (tabela e escalonados) são para 28 dias. 7 dias = preço de 28 dias ÷ 1,015; 14 dias = 7 dias + 0,5%; 21 dias = 7 dias + 1%; 28 dias = 7 dias + 1,5% (o preço da planilha). Arredondado em centavos. Isso vale para o preço por caixas. O preço de tabela segue a tabela Rota SP: 21/14/7 dias = 28 dias menos 0,5/1/1,5%, em todas as marcas. A conta é feita no site, os dados continuam com o preço de 28 dias.
 
 ## Estrutura
 

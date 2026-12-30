@@ -355,8 +355,9 @@ const PRAZOS=[7,14,21,28];const PRECO_CAMPOS=["tabela","cx1","cx2","extraPreco"]
 // Hans e Eder (08/12, Thiago): o preço é o da tabela em qualquer prazo.
 const MARCAS_SEM_PRAZO=["Hans","Eder"];
 function fixoPrazo(p){return !!p&&MARCAS_SEM_PRAZO.includes(marcaDe(p))}
-function noPrazo(v,d,p){if(v==null||v==="")return null;v=Number(v);if(d===28||fixoPrazo(p))return v;return Math.round(v/1.015*(1+0.005*(d-7)/7)*100)/100}
-function comPrazo(p,d){const o={...p};PRECO_CAMPOS.forEach(k=>o[k]=noPrazo(p[k],d,p));return o}
+// Preço de TABELA (30/12, tabela Rota SP Jan/27): 21/14/7 dias = 28 dias menos 0,5/1/1,5%, para todas as marcas. A regra acima e a de Hans/Eder valem para o preço por caixas.
+function noPrazo(v,d,p,campo){if(v==null||v==="")return null;v=Number(v);if(campo==="tabela")return Math.round(v*(1-(28-d)/7*.005)*100+1e-6)/100;if(d===28||fixoPrazo(p))return v;return Math.round(v/1.015*(1+0.005*(d-7)/7)*100)/100}
+function comPrazo(p,d){const o={...p};PRECO_CAMPOS.forEach(k=>o[k]=noPrazo(p[k],d,p,k));return o}
 /* ---------- Preço da unidade (produtos com gramagem no nome) ---------- */
 // Os preços da planilha são por kg. Produto com gramagem (180g, 400g...) mostra também o preço da unidade = preço do kg × gramas / 1000.
 const GRAMAS={"39494":180,"39495":180,"39592":180,"44176":180,"44177":180,"990699":180,"39498":180,"995865":400,"32385":400,"32386":215,"32388":370,"39509":400,"39508":500,"39512":500,
@@ -377,7 +378,7 @@ function salvarUn(p,patch){
 let prazosArte=store.get("prazosArte2",[]).filter(d=>PRAZOS.includes(d));
 function prazoPrincipal(){return prazosArte.length?Math.min(...prazosArte):null}
 function paraArte(p){if(p.combo)return comboArte(p);const M=prazoPrincipal();const g=gramasDe(p);const st=stNaArte(p);
-  const conv=comSt=>{const o={...p};PRECO_CAMPOS.forEach(k=>{let v=M?noPrazo(p[k],M,p):p[k];if(comSt)v=comST(v,p);o[k]=g?porUn(v,p):v});return o};
+  const conv=comSt=>{const o={...p};PRECO_CAMPOS.forEach(k=>{let v=M?noPrazo(p[k],M,p,k):p[k];if(comSt)v=comST(v,p);o[k]=g?porUn(v,p):v});return o};
   const dup=stDuplo(p);const o=conv(st);if(dup){o._sem=conv(false);o._st=true}
   o._extras=[];
   if(M){o._prazo=M;const b=bestTier(p);
@@ -1156,14 +1157,16 @@ async function receberCombos(){
   else setStatus(combos.length+" combos só neste aparelho. "+(!ghToken?"Falta liberar o cadastro de lotes.":g&&(g.status===401||g.status===403)?"A chave do GitHub não foi aceita.":"Não foi possível salvar para todos. Abra o link de novo."),true);
 }
 /* Escalonadas novas: dados/escalonadas-entrada.json, criptografado com chave de uso único que vem no link (#escalonadas=…).
-   {id, precos:{sku:{cx1,cx2,extraQtd,extraPreco}}, tabelaSeVazia:{sku:preço}, combos:[…] opcional}. Quem abre o link com a senha apaga o preço por quantidade
-   de caixas de TODOS os produtos e grava só os da tabela nova (e a lista de combos, se vier). Preço de tabela, lotes e os outros campos não mudam.
+   {id, precos:{sku:{cx1,cx2,extraQtd,extraPreco}}, tabela:{sku:preço}, tabelaSeVazia:{sku:preço}, combos:[…], base}; tudo menos id é opcional. Quem abre o link com a senha apaga o preço por quantidade
+   de caixas de TODOS os produtos e grava só os da tabela nova (e a lista de combos, se vier). "tabela" troca o preço de tabela dos SKUs listados.
+   "base" = id de uma entrada anterior já incluída nesta: se ela já foi aplicada, só o preço de tabela é gravado. Lotes e os outros campos não mudam.
    O id fica gravado em "_escalonadas": abrir o mesmo link de novo não desfaz edições feitas depois. */
 const ESC_ENTRADA="dados/escalonadas-entrada.json";
 function aplicarEscalonadas(j,m){
-  produtos.forEach(p=>{const k=String(p.sku||p.id);const patch={cx1:null,cx2:null,extraQtd:null,extraPreco:null,...(j.precos[k]||{})};
-    const t=(j.tabelaSeVazia||{})[k];const atual=m[k]&&"tabela" in m[k]?m[k].tabela:p.tabela;if(t!=null&&atual==null)patch.tabela=t;
-    const h=hojeISO();if(mudouEsc(p,patch)){patch.escalonadoEm=h;patch.atualizadoEm=h}if("tabela" in patch)patch.atualizadoEm=h;
+  const esc=j.precos&&!(j.base&&m._escalonadas===j.base);
+  produtos.forEach(p=>{const k=String(p.sku||p.id);const patch=esc?{cx1:null,cx2:null,extraQtd:null,extraPreco:null,...(j.precos[k]||{})}:{};
+    const n=(j.tabela||{})[k],t=(j.tabelaSeVazia||{})[k];const atual=m[k]&&"tabela" in m[k]?m[k].tabela:p.tabela;if(n!=null){if(n!==atual)patch.tabela=n}else if(t!=null&&atual==null)patch.tabela=t;
+    const h=hojeISO();if(esc&&mudouEsc(p,patch)){patch.escalonadoEm=h;patch.atualizadoEm=h}if("tabela" in patch)patch.atualizadoEm=h;
     m[k]={...(m[k]||{}),...patch}});
   m._escalonadas=j.id;return m}
 async function receberEscalonadas(){
@@ -1179,7 +1182,7 @@ async function receberEscalonadas(){
     if(!g.ok&&g.status!==404)break;
     let m={},sha;if(g.ok){const gj=await g.json();sha=gj.sha;m=(await abrir(chaveSite,lerConteudo(gj))).precos||{}}
     if(m._escalonadas===j.id){limpa();setStatus("Preços já estavam salvos no site.",false,true);return}
-    if(j.combos){j.combos=datarCombos(j.combos,(await combosServidor()).lista);const c=await gravarArq(COMBOS_ARQ,await cifrar({atualizado:new Date().toISOString(),combos:j.combos}),"Combos (tabela nova)");if(!c.ok){if(c.status===409||c.status===422)continue;break}lerCombos(j.combos)}
+    if(j.combos&&!(j.base&&m._escalonadas===j.base)){j.combos=datarCombos(j.combos,(await combosServidor()).lista);const c=await gravarArq(COMBOS_ARQ,await cifrar({atualizado:new Date().toISOString(),combos:j.combos}),"Combos (tabela nova)");if(!c.ok){if(c.status===409||c.status===422)continue;break}lerCombos(j.combos)}
     aplicarEscalonadas(j,m);
     const conteudo=await cifrar({atualizado:new Date().toISOString(),precos:m});
     const r=await gh("/contents/"+PRECOS_ARQ,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:"Escalonadas (tabela nova)",content:btoa(conteudo),branch:"main",...(sha?{sha}:{})})});
@@ -1345,15 +1348,15 @@ function inp(p,field,kind,label){
 }
 // Célula de preço: quem edita digita o preço de 28 dias SEM ST; os outros prazos e o preço com ST aparecem calculados embaixo.
 function unT(v,p){return porUn(v,p)}
-function gradePreco(v,p,prazos,unico){
+function gradePreco(v,p,prazos,unico,campo){
   const g=document.createElement("div");g.className="pz";const t=stDe(p);
-  const fixo=fixoPrazo(p)&&prazos.length>1;if(fixo)prazos=[28];const rot=d=>unico?"":fixo?"todos":d+"d";
+  const fixo=campo!=="tabela"&&fixoPrazo(p)&&prazos.length>1;if(fixo)prazos=[28];const rot=d=>unico?"":fixo?"todos":d+"d";
   const modo=t==null?"sem":stTab;const sp=(txt,c)=>{const e=document.createElement("span");if(c)e.className=c;e.textContent=txt;return e};
   if(modo==="ambos"){g.classList.add("st2");
     g.append(sp("","cab"),sp("sem ST","cab"),sp("com ST","cab"));
-    prazos.forEach(d=>g.append(sp(rot(d),"rot"),sp(num(unT(noPrazo(v,d,p),p))),sp(num(unT(comST(noPrazo(v,d,p),p),p)),"cst")));
+    prazos.forEach(d=>g.append(sp(rot(d),"rot"),sp(num(unT(noPrazo(v,d,p,campo),p))),sp(num(unT(comST(noPrazo(v,d,p,campo),p),p)),"cst")));
     return g}
-  const val=d=>num(unT(modo==="com"?comST(noPrazo(v,d,p),p):noPrazo(v,d,p),p));
+  const val=d=>num(unT(modo==="com"?comST(noPrazo(v,d,p,campo),p):noPrazo(v,d,p,campo),p));
   if(unico){const b=sp(val(prazos[0]),"um"+(modo==="com"?" cst":""));b.style.gridColumn="1 / -1";g.appendChild(b)}
   else prazos.forEach(d=>g.append(sp(rot(d)),sp(val(d),modo==="com"?"cst":"")));
   return g;
@@ -1361,9 +1364,9 @@ function gradePreco(v,p,prazos,unico){
 function precoCel(td,p,field,label){
   const v=p[field];
   if(canEdit||editaSite()){td.appendChild(inp(p,field,"num",label+" (28 dias, sem ST)"));if(v==null)return;
-    td.appendChild(gradePreco(v,p,stTab==="sem"?[7,14,21]:PRAZOS,false));return}
+    td.appendChild(gradePreco(v,p,stTab==="sem"?[7,14,21]:PRAZOS,false,field));return}
   if(v==null)return;
-  td.appendChild(prazoTab==="todos"?gradePreco(v,p,PRAZOS,false):gradePreco(v,p,[prazoTab],true));
+  td.appendChild(prazoTab==="todos"?gradePreco(v,p,PRAZOS,false,field):gradePreco(v,p,[prazoTab],true,field));
 }
 // Coluna "Preço por": caixinha Unidade + peso da unidade em gramas. Sem peso, a caixinha fica bloqueada e o preço segue por kg.
 function unCel(td,p){
@@ -1404,7 +1407,7 @@ function row(p){
   const nm=cell(tr);nm.style.minWidth="220px";nm.appendChild(inp(p,"titulo","txt","Nome"));
   if(p.nome&&p.nome!==p.titulo){const s=document.createElement("div");s.className="hint";s.style.paddingLeft="8px";s.textContent=p.nome;nm.appendChild(s)}
   const fx=fixoPrazo(p);if(fx){const s=document.createElement("div");s.className="hint";s.style.paddingLeft="8px";s.style.fontWeight="700";
-    s.textContent=fx?"Mesmo preço em qualquer prazo":"";nm.appendChild(s)}
+    s.textContent=fx?"Preço por caixas igual em qualquer prazo":"";nm.appendChild(s)}
   const mc=cell(tr,"cat");const ms=document.createElement("select");ms.id="marca-"+p.id;ms.disabled=!(canEdit||editaSite());ms.setAttribute("aria-label","Marca");["",...MARCAS].forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=m||"Outra";if(m===marcaDe(p))o.selected=true;ms.appendChild(o)});ms.onchange=()=>salvar(p,{marca:ms.value});mc.appendChild(ms);
   const cc=cell(tr,"cat");const cs=document.createElement("select");cs.id="cat-"+p.id;cs.disabled=!(canEdit||editaSite());cs.setAttribute("aria-label","Categoria");CATS.forEach(c=>{const o=document.createElement("option");o.textContent=c;if(c===p.categoria)o.selected=true;cs.appendChild(o)});cs.onchange=()=>salvar(p,{categoria:cs.value});cc.appendChild(cs);
   stCel(cell(tr,"n"),p);
