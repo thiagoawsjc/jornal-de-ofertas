@@ -2,6 +2,7 @@
 "produtos": [
 {
 "sku": "39672",
+"atualizadoEm": "2026-12-15",
 "nome": "Mortadela Italiana c/Azeitona",
 "titulo": "Mortadela Italiana c/Azeitona",
 "marca": "Marba",
@@ -17,6 +18,7 @@
 },
 {
 "sku": "39674",
+"atualizadoEm": "2026-12-15",
 "nome": "Mortadela Italiana c/Pistache",
 "titulo": "Mortadela Italiana c/Pistache",
 "marca": "Marba",
@@ -32,6 +34,7 @@
 },
 {
 "sku": "39510",
+"atualizadoEm": "2026-12-15",
 "nome": "Jerked Beef 1k",
 "titulo": "Jerked Beef 1k",
 "marca": "Marba",
@@ -47,6 +50,7 @@
 },
 {
 "sku": "39511",
+"atualizadoEm": "2026-12-15",
 "nome": "Jerked Beef 5k",
 "titulo": "Jerked Beef 5k",
 "marca": "Marba",
@@ -62,6 +66,7 @@
 },
 {
 "sku": "996663",
+"atualizadoEm": "2026-12-15",
 "nome": "Salsicha Frankfourt Hans",
 "titulo": "Salsicha Frankfourt Hans",
 "marca": "Hans",
@@ -77,6 +82,7 @@
 },
 {
 "sku": "995337",
+"atualizadoEm": "2026-12-15",
 "nome": "Salsicha com Alho Cry",
 "titulo": "Salsicha com Alho Cry",
 "marca": "Hans",
@@ -92,6 +98,7 @@
 },
 {
 "sku": "995334",
+"atualizadoEm": "2026-12-15",
 "nome": "Salsicha Viena Cry",
 "titulo": "Salsicha Viena Cry",
 "marca": "Hans",
@@ -107,6 +114,7 @@
 },
 {
 "sku": "995335",
+"atualizadoEm": "2026-12-15",
 "nome": "Salsicha Aperitivo Cry",
 "titulo": "Salsicha Aperitivo Cry",
 "marca": "Hans",
@@ -122,6 +130,7 @@
 },
 {
 "sku": "995325",
+"atualizadoEm": "2026-12-15",
 "nome": "Salasicha Weisswurt Bca Cry",
 "titulo": "Salasicha Weisswurt Bca Cry",
 "marca": "Hans",
@@ -137,6 +146,7 @@
 },
 {
 "sku": "995336",
+"atualizadoEm": "2026-12-15",
 "nome": "Salsicha Frankfurt Cry",
 "titulo": "Salsicha Frankfurt Cry",
 "marca": "Hans",
@@ -152,6 +162,7 @@
 },
 {
 "sku": "995857",
+"atualizadoEm": "2026-12-15",
 "nome": "Salsicha Hungara Cry",
 "titulo": "Salsicha Hungara Cry",
 "marca": "Hans",
@@ -167,6 +178,7 @@
 },
 {
 "sku": "992553",
+"atualizadoEm": "2026-12-15",
 "nome": "Linguiça Suina - Maçã e Canela",
 "titulo": "Linguiça Suina - Maçã e Canela",
 "marca": "Hans",
@@ -182,6 +194,7 @@
 },
 {
 "sku": "992555",
+"atualizadoEm": "2026-12-15",
 "nome": "Linguiça Suina - Cebola e Provolone",
 "titulo": "Linguiça Suina - Cebola e Provolone",
 "marca": "Hans",
@@ -197,6 +210,7 @@
 },
 {
 "sku": "993571",
+"atualizadoEm": "2026-12-15",
 "nome": "Linguiça Suina - Gorgonzola",
 "titulo": "Linguiça Suina - Gorgonzola",
 "marca": "Hans",
@@ -212,6 +226,7 @@
 },
 {
 "sku": "994828",
+"atualizadoEm": "2026-12-15",
 "nome": "Pastrami Bovino Hans",
 "titulo": "Pastrami Bovino Hans",
 "marca": "Hans",
@@ -227,6 +242,7 @@
 },
 {
 "sku": "40205",
+"atualizadoEm": "2026-12-15",
 "nome": "Salame Tp Italiano Fat 0,80g",
 "titulo": "Salame Tp Italiano Fat 0,80g",
 "marca": "Eder",
@@ -244,6 +260,7 @@
 },
 {
 "sku": "995265",
+"atualizadoEm": "2026-12-15",
 "nome": "Salame TP Hamburgues Fatiado Hans",
 "titulo": "Salame TP Hamburgues Fatiado Hans",
 "marca": "Hans",
@@ -259,6 +276,7 @@
 },
 {
 "sku": "993156",
+"atualizadoEm": "2026-12-15",
 "nome": "Pastrami Bovino Hans Fatiado",
 "titulo": "Pastrami Bovino Hans Fatiado",
 "marca": "Hans",
@@ -274,6 +292,7 @@
 },
 {
 "sku": "39723",
+"atualizadoEm": "2026-12-15",
 "nome": "Presunto Tipo Alemão fat 0,100g",
 "titulo": "Presunto Tipo Alemão fat 0,100g",
 "marca": "Hans",
@@ -291,6 +310,7 @@
 },
 {
 "sku": "995267",
+"atualizadoEm": "2026-12-15",
 "nome": "Pepperoni Fatiado 0,80g",
 "titulo": "Pepperoni Fatiado 0,80g",
 "marca": "Eder",
@@ -308,6 +328,7 @@
 },
 {
 "sku": "995271",
+"atualizadoEm": "2026-12-15",
 "nome": "Lombo Canadense Fat 0,80g",
 "titulo": "Lombo Canadense Fat 0,80g",
 "marca": "Eder",
@@ -325,6 +346,7 @@
 },
 {
 "sku": "997572",
+"atualizadoEm": "2026-12-15",
 "nome": "Lombo Condimentado Fat",
 "titulo": "Lombo Condimentado Fat",
 "marca": "Hans",
@@ -340,6 +362,7 @@
 },
 {
 "sku": "998374",
+"atualizadoEm": "2026-12-15",
 "nome": "Presunto Cru Fatiado 0,80",
 "titulo": "Presunto Cru Fatiado 0,80",
 "marca": "Eder",
@@ -357,6 +380,7 @@
 },
 {
 "sku": "997663",
+"atualizadoEm": "2026-12-15",
 "nome": "Salsichão com Picles Fatiados Hans",
 "titulo": "Salsichão com Picles Fatiados Hans",
 "marca": "Hans",
@@ -372,6 +396,7 @@
 },
 {
 "sku": "999840",
+"atualizadoEm": "2026-12-15",
 "nome": "Costela Defumada Hans",
 "titulo": "Costela Defumada Hans",
 "marca": "Hans",
@@ -387,6 +412,7 @@
 },
 {
 "sku": "999856",
+"atualizadoEm": "2026-12-15",
 "nome": "Joelho de Porco Hans",
 "titulo": "Joelho de Porco Hans",
 "marca": "Hans",
@@ -402,6 +428,7 @@
 },
 {
 "sku": "233829",
+"atualizadoEm": "2026-12-15",
 "nome": "Costela Salgada Defumada Suino",
 "titulo": "Costela Salgada Defumada Suino",
 "marca": "Hans",
@@ -417,6 +444,7 @@
 },
 {
 "sku": "999843",
+"atualizadoEm": "2026-12-15",
 "nome": "Salame Tp Italiano Mini",
 "titulo": "Salame Tp Italiano Mini",
 "marca": "Eder",
@@ -432,6 +460,7 @@
 },
 {
 "sku": "999844",
+"atualizadoEm": "2026-12-15",
 "nome": "Pepperoni Mini",
 "titulo": "Pepperoni Mini",
 "marca": "Eder",
@@ -447,6 +476,7 @@
 },
 {
 "sku": "995572",
+"atualizadoEm": "2026-12-15",
 "nome": "Bacon Extra Pernil Porcionado",
 "titulo": "Bacon Extra Pernil Porcionado",
 "marca": "Hans",
@@ -462,6 +492,7 @@
 },
 {
 "sku": "999858",
+"atualizadoEm": "2026-12-15",
 "nome": "Bacon Extra Pernil",
 "titulo": "Bacon Extra Pernil",
 "marca": "Hans",
@@ -477,6 +508,7 @@
 },
 {
 "sku": "62272",
+"atualizadoEm": "2026-12-15",
 "nome": "Salsichão com Picles",
 "titulo": "Salsichão com Picles",
 "marca": "Hans",
@@ -492,6 +524,7 @@
 },
 {
 "sku": "27334",
+"atualizadoEm": "2026-12-15",
 "nome": "Lombo Tipo Canadense",
 "titulo": "Lombo Tipo Canadense",
 "marca": "Eder",
@@ -507,6 +540,7 @@
 },
 {
 "sku": "999854",
+"atualizadoEm": "2026-12-15",
 "nome": "Lombo Condimentado Hans",
 "titulo": "Lombo Condimentado Hans",
 "marca": "Hans",
@@ -522,6 +556,7 @@
 },
 {
 "sku": "999852",
+"atualizadoEm": "2026-12-15",
 "nome": "Presunto Tipo Alemão Hans",
 "titulo": "Presunto Tipo Alemão Hans",
 "marca": "Hans",
@@ -537,6 +572,7 @@
 },
 {
 "sku": "990196",
+"atualizadoEm": "2026-12-15",
 "nome": "KASSLER - CARRE SUINO SO CZ",
 "titulo": "KASSLER - CARRE SUINO SO CZ",
 "marca": "Hans",
@@ -552,6 +588,7 @@
 },
 {
 "sku": "999842",
+"atualizadoEm": "2026-12-29",
 "nome": "SALAME TP ITALIANO EDER - GROSSO",
 "titulo": "Salame Tp Italiano Eder Grosso",
 "marca": "Eder",
@@ -568,6 +605,7 @@
 },
 {
 "sku": "997671",
+"atualizadoEm": "2026-12-29",
 "nome": "SALSICHA VIENA HANS 3KG",
 "titulo": "Salsicha Viena Hans 3kg",
 "marca": "Hans",
@@ -584,6 +622,7 @@
 },
 {
 "sku": "240159",
+"atualizadoEm": "2026-12-29",
 "nome": "Bacon Pedaço Granel Eder 3kg",
 "titulo": "Bacon Pedaço Granel Eder 3kg",
 "marca": "Eder",
