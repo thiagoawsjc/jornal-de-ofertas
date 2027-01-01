@@ -1496,7 +1496,7 @@ renderPrazoUI();renderChips();renderList();fillFields();draw();
     catch(e){setStatus("Não foi possível carregar os produtos. Verifique a conexão e recarregue a página.",true);return}
     try{
       produtos=(j.produtos||[]).map(p=>({id:String(p.sku||p.id),...p})).sort((a,b)=>(a.ordem||0)-(b.ordem||0));
-      if(j.config){cfg={...cfg,...j.config};applyCfg()}
+      if(j.config){cfg={...cfg,...j.config};cfg.validade=(cfg.validade||"").replace("dezembro de 2026","janeiro de 2027");applyCfg()}
       setStatus(produtos.length+" produtos"+(j.atualizado?" · atualizado em "+new Date(j.atualizado).toLocaleDateString("pt-BR"):""));
     }catch(e){setStatus("Não foi possível carregar os produtos. Verifique a conexão e recarregue a página.",true)}
     await lerNovosSite();produtos.sort((a,b)=>(a.ordem||0)-(b.ordem||0));
